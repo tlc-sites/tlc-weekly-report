@@ -8,6 +8,10 @@ import { z } from "zod";
 import { requireActive } from "@/lib/auth";
 import { getGroup } from "@/lib/groups";
 import { sessionKinds } from "@/lib/team-session";
+import { after } from "next/server";
+import { notifyReportSubmission } from "@/lib/report-submission-push";
+import { preserveReportIdentity } from "@/lib/report-identity";
+import { quickNormalWorshipPayload } from "@/lib/report-forms";
 import { weekOf, todayKST, latestWeekday } from "@/lib/week";
 
 // 같은 예배에 여러 담당자가 각자 보고를 남길 수 있다.
@@ -63,6 +67,13 @@ export async function createReport(formData: FormData) {
     meeting_label: kind === "custom" ? customLabel : kind === "campus" ? "부산 방문" : null,
   };
   if (kind === "custom" && !customLabel) redirect(`${back}&error=label`);
+  // 「이상 없이 마쳤습니다」: 예배·기술팀의 예배·모임 보고만. 같은 예배·날짜에 내 보고가 이미 있으면 새로 만들지 않고 그 보고를 연다.
+  const quick = formData.get("quick") === "1";
+  if (quick) {
+    if (group.type !== "worship" || parsed.data.reportKind !== "standard" || (kind !== "service" && kind !== "meeting")) redirect(back + "&error=invalid");
+    const { data: mine } = await supabase.from("reports").select("id").eq("group_id", groupId).eq("author_id", profile.id).eq("meeting_date", meetingDate).eq(kind === "service" ? "service_type_id" : "group_meeting_type_id", id).order("updated_at", { ascending: false }).limit(1).maybeSingle();
+    if (mine) redirect(`/reports/${mine.id}`);
+  }
   // 전체모임 출결표는 팀 명단(쉬는 사람 제외)으로 미리 채운다. 기본값은 출석이고 결석자만 바꾸면 된다.
   let roster: { name: string; present: boolean; note: string; follow_up: string }[] | undefined;
   if (parsed.data.reportKind === "assembly") {
@@ -73,9 +84,26 @@ export async function createReport(formData: FormData) {
   const { data, error } = await supabase
     .from("reports")
     .insert({ group_id: groupId, author_id: profile.id, author_name:parsed.data.authorName,duty_part:parsed.data.dutyPart, details:{...(campusDeparture?{depart_pangyo:parsed.data.meetingDate}:{}),session_type:parsed.data.reportKind,...(roster?{members:roster}:{}),_report_meta:{author_name:parsed.data.authorName,duty_part:parsed.data.dutyPart}}, meeting_date: meetingDate, status: "draft", ...fields })
-    .select("id")
+    .select("id, details, updated_at")
     .single();
   if (error || !data) redirect(`${back}&error=save`);
+  if (quick) {
+    const payload = quickNormalWorshipPayload();
+    const notificationSince = new Date().toISOString();
+    const { error: submitError } = await supabase.rpc("save_report_from_draft", {
+      p_report: data.id,
+      p_expected_draft_updated_at: data.updated_at,
+      p_payload: { ...payload, details: { ...payload.details, _report_meta: preserveReportIdentity(data.details as Record<string, unknown>, parsed.data.authorName, { id: profile.id, name: profile.real_name }) } },
+      p_status: "submitted",
+    });
+    // 제출이 안 되면 만들어 둔 보고(작성 중)를 열어 이어서 쓰게 한다
+    if (submitError) redirect(`/reports/${data.id}?error=save`);
+    after(async () => {
+      try { await notifyReportSubmission(data.id, notificationSince); }
+      catch { console.error("[report-push] 제출은 완료됐지만 푸시를 전달하지 못했습니다."); }
+    });
+    redirect(`/reports/${data.id}?saved=submit`);
+  }
   redirect(`/reports/${data.id}`);
 }
 

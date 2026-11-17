@@ -182,7 +182,7 @@ async function GroupContent({ params, searchParams }: PageProps<"/groups/[id]">)
                   <CampusDepartureField defaultDate={maxDate}/>
                 </>
               ) : (
-                <NewReportFields key={week} options={options} fallbackDate={defaultDate(null)} maxDate={maxDate} minDate={week} initial={pick ?? lastMeeting} />
+                <NewReportFields key={week} options={options} fallbackDate={defaultDate(null)} maxDate={maxDate} minDate={week} initial={pick ?? lastMeeting} quick={group.type === "worship"} />
               )}
               </ReportKindFields>
               {/* 작성자·담당은 로그인 정보와 파트 직책으로 채워 두고, 필요할 때만 펼쳐 고친다(접혀 있어도 함께 저장된다) */}

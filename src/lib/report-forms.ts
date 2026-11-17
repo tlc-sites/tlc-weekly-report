@@ -173,6 +173,12 @@ export type WorshipPayload = z.infer<typeof worshipPayload>;
 export type OtherPayload = z.infer<typeof otherPayload>;
 export type CampusPayload = z.infer<typeof campusPayload>;
 
+// 「이상 없이 마쳤습니다」 한 번에 제출: 예배·기술팀 보고를 진행 결과 '정상'과 기본 문구로 채운다.
+export const QUICK_NORMAL_NOTE = "특이사항 없습니다.";
+export function quickNormalWorshipPayload(): WorshipPayload {
+  return worshipPayload.parse({ details: { result: "normal", notes: QUICK_NORMAL_NOTE, requests: [] }, issues: [], messages: emptyMessages() });
+}
+
 // 제출할 때만 확인하는 필수 항목 (임시저장은 비어 있어도 된다). 빠진 항목 이름을 돌려준다.
 export function missingOnSubmit(type: string, payload: unknown): string[] {
   const session=(payload as {details?:Record<string,unknown>})?.details;
