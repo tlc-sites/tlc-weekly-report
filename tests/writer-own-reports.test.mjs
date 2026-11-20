@@ -27,8 +27,8 @@ test('교역자가 아닌 작성자는 같은 팀 동료의 보고도 보지 않
  assert.equal(await sees('other'),false,'다른 팀 작성자');
  assert.equal(await sees('lead'),true,'팀 리더(검토 역할)');
  assert.equal(await sees('minister'),true,'교역자');
- // 작성자가 고른 '함께 보는 부서'로 공유되면 그 부서 사람은 본다
+ // '함께 보는 부서'(멘션)는 교역자만 본다(DB 64). 멘션받은 부서의 성도는 열지 못한다
  await db.query('insert into report.report_mentions(report_id,group_id) values($1,$2)',[r,video]);
- assert.equal(await sees('other'),true,'공유받은 부서');
+ assert.equal(await sees('other'),false,'멘션받은 부서의 성도');
  assert.equal(await sees('w2'),false,'공유와 무관한 동료는 여전히 못 봄');
 }finally{await db.close();}});

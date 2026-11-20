@@ -39,10 +39,11 @@ test('기타 교역자: 배정하면 교역자로 지정되고 작성만 가능�
  await assert.rejects(as('admin',"select report.set_memberships_with_minister($1,$2::jsonb)",[ids.extra,JSON.stringify([{group_id:staff,role:'reviewer',position:'기타 교역자'}])]),/invalid group position/);
 }finally{await db.close();}});
 
-test('부서 멘션: 교역자 보고를 제출하면 멘션된 팀원만 읽고 알림을 받으며, 멘션을 빼면 다시 닫힌다',async()=>{const {db,ids,gid,as}=await setup();try{
+test('부서 멘션: 멘션된 부서의 교역자만 알림을 받고, 성도 팀원은 알림도 열람도 없다(DB 64)',async()=>{const {db,ids,gid,as}=await setup();try{
  const [staff,video,light]=[await gid('예배위원'),await gid('영상팀'),await gid('조명팀')];
  await as('admin',"select report.set_memberships_with_minister($1,$2::jsonb)",[ids.extra,JSON.stringify([{group_id:staff,role:'writer',position:'기타 교역자'}])]);
  for(const [u,g] of [['video',video],['light',light]])await db.query("insert into report.memberships(user_id,group_id,role,position) values($1,$2,'writer',$3)",[ids[u],g,g===video?null:'오퍼레이터']);
+ await db.query("insert into report.memberships(user_id,group_id,role,position) values($1,$2,'reviewer','담당교역자')",[ids.staffMinister,video]);
  const rid=(await as('extra',"insert into report.reports(group_id,author_id,author_name,meeting_date,meeting_label) values($1,$2,'헌금 인도 교역자',current_date,'수요예배') returning id,author_layer",[staff,ids.extra])).rows[0];
  assert.equal(rid.author_layer,3);
  const body=m=>JSON.stringify({details:{result:'normal',notes:'봉독자 위치 표시 요청',requests:[],mentions:m}});
@@ -52,17 +53,19 @@ test('부서 멘션: 교역자 보고를 제출하면 멘션된 팀원만 읽고
  // 자기 부서·없는 부서는 무시한다
  await as('extra',"select report.save_report($1,$2::jsonb,'submitted')",[rid.id,body([video,staff,randomUUID()])]);
  assert.deepEqual((await db.query('select group_id from report.report_mentions where report_id=$1',[rid.id])).rows.map(r=>r.group_id),[video]);
- assert.equal((await as('video','select id from report.reports where id=$1',[rid.id])).rows.length,1);
- assert.equal((await as('video','select report.can_view_report($1) ok',[rid.id])).rows[0].ok,true);
+ assert.equal((await as('video','select id from report.reports where id=$1',[rid.id])).rows.length,0);
+ assert.equal((await as('video','select report.can_view_report($1) ok',[rid.id])).rows[0].ok,false);
+ assert.equal((await as('staffMinister','select report.can_view_report($1) ok',[rid.id])).rows[0].ok,true);
  assert.equal((await as('light','select id from report.reports where id=$1',[rid.id])).rows.length,0);
- const inbox=(await as('video',"select title,body from report.inbox_notifications where report_id=$1 and report_event_key like '%:mention:%'",[rid.id])).rows;
+ assert.equal((await db.query("select count(*)::int n from report.inbox_notifications where user_id=$1 and report_event_key like '%:mention:%'",[ids.video])).rows[0].n,0);
+ const inbox=(await as('staffMinister',"select title,body from report.inbox_notifications where report_id=$1 and report_event_key like '%:mention:%'",[rid.id])).rows;
  assert.equal(inbox.length,1);assert.ok(!inbox[0].body.includes('봉독자'));
  assert.equal((await db.query("select count(*)::int n from report.inbox_notifications where user_id=$1 and report_event_key like '%:mention:%'",[ids.light])).rows[0].n,0);
  // 다시 저장해도 알림이 겹치지 않는다
  await as('extra',"select report.save_report($1,$2::jsonb,'submitted')",[rid.id,body([video])]);
- assert.equal((await db.query("select count(*)::int n from report.inbox_notifications where user_id=$1 and report_event_key like '%:mention:%'",[ids.video])).rows[0].n,1);
+ assert.equal((await db.query("select count(*)::int n from report.inbox_notifications where user_id=$1 and report_event_key like '%:mention:%'",[ids.staffMinister])).rows[0].n,1);
  await as('extra',"select report.save_report($1,$2::jsonb,'submitted')",[rid.id,body([])]);
- assert.equal((await as('video','select id from report.reports where id=$1',[rid.id])).rows.length,0);
+ assert.equal((await db.query('select count(*)::int n from report.report_mentions where report_id=$1',[rid.id])).rows[0].n,0);
  // 멘션 표는 직접 쓸 수 없다
  await assert.rejects(as('light','insert into report.report_mentions(report_id,group_id) values($1,$2)',[rid.id,light]));
 }finally{await db.close();}});
