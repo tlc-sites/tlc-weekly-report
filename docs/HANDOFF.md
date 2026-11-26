@@ -958,3 +958,11 @@ curl -H "Authorization: Bearer $CRON_SECRET" "http://localhost:3000/api/cron/mon
 - 2026-11-30 DB 65 `20261225000000_busan_handover.sql`(로컬, 운영 미적용) + 코드: HB 목사님 교역자 로테이션 앱(sweeter.my) 연동 요청(11/16 문서, 11/18 답장 방향대로). 표를 열지 않고 함수만: `is_campus_clergy()`(부산 캠퍼스 그룹 reviewer 또는 교역자·담당교역자 직책, active is_minister — 운영 8명, 부산 보고 작성자 전원과 HB 포함), `busan_reports(since, until)`(campus·submitted/reviewed만, details는 양식 칸 화이트리스트, 코멘트·답글 포함, 드리는 글·이메일·내부 표시 없음), `busan_handover_items` 표(줄 단위 '다음 교역자 숙지', RLS 읽기=부산 교역자, 직접 쓰기 없음) + `busan_handover_mark`(끄기는 표시한 본인만)·`busan_handover_set_done`·`busan_handover_list`, `minister_roster()`(이메일 없음), `weekly_submission_status(week)`(개수만). 모두 부산 교역자만(그 외 forbidden, anon 실행 불가). 앱: 부산 보고 열람 화면 「다음 교역자 숙지 표시」(줄마다 버튼, report-forms `campusKeyedRows`·`handoverLines`), 부산 캠퍼스 화면 「이어받을 내용」+「이어받았음」(DB 적용 전·권한 없으면 숨김). HB께 드릴 설명서 docs/BUSAN_ROTATION_API.md. staff-guide 11/30 NEW. 테스트 tests/busan-handover.test.mjs, 전체 188, tsc·eslint·build. 화면은 로그인 상태로 직접 보지 않음. 남은 것: 로그인 허용 주소(셀케어 개발자와), 사본 Firebase 보관·기간(담임 목사님), '가능한 날' 알림(문구·날짜 정해지면). 같은 날 브랜치를 master(49be077) 위로 rebase하면서 멘션 마이그레이션을 DB 64 `20261224000000_mentions_clergy_only.sql`로 이름 바꿈(master에 DB 60~63이 먼저 들어옴).
 - 2026-11-30 DB 64·65 운영 적용(사용자 SQL Editor 실행). 확인 쿼리: db64_열람·db64_알림·db65_표·db65_부산보고·db65_비로그인차단 모두 true, 부산 교역자 8명. 앱 코드(9단계·DB64·DB65)는 아직 배포 전.
 - 2026-11-30 389782f(9단계·DB64·DB65 코드)를 origin/master에 일반 push(49be077→389782f), Vercel success. 운영 /login 200, staff-guide에 숙지 안내 반영 확인. 로그인 화면(숙지 표시·이어받을 내용·이상 없이 마쳤습니다)은 미확인.
+
+## 2026-11-26 교회 브랜드 디자인 1단계 (feature/brand-redesign, 화면만)
+
+- 사용자 요청: 셀 케어 개편(교회 로고·명조 제목·점+글자 상태·밝은 회색 바탕)을 토대로 보고서 앱도 개편. 색은 버건디 유지, 크림색 바탕은 빼기로 결정. 시안: https://claude.ai/artifact/5EMkktZjXpLuYFZX1d75CS
+- 1단계(이번): 바탕 #f4f5f7·카드 흰색·테두리 #e6e8ec, 본문 Pretendard·제목 Noto Serif KR(self-host, public/fonts), 상태 표시 `.st`를 점+글자로(바탕 칠 없음), 휴대폰 머리말을 버건디 + 교회 원본 로고(public/icons/church-logo-white.png — 앱 아이콘 icon-512에서 흰 부분만 뽑음), 홈 인사말 버건디 띠 + 첫 카드가 띠 위로 겹침(.home-band/.home-lift, PC·인쇄는 띠 없음), 교역자·관리자 요약 카드를 숫자+줄 목록+「확인하러 가기」로, 작성자 첫 카드(내 작성 중 보고 → 이어서 쓰기 / 쓸 파트 → 보고 쓰기), 내 파트를 카드 하나에 줄로, 하단 탭 고른 칸 위 짧은 선. 다크 모드는 --brand만 추가.
+- 데이터·권한·주소·알림 그대로. DB 변경 없음.
+- 검증: tsc·eslint(바꾼 파일)·next build 성공, test:db 184/184. 로그인 화면 실물은 미리보기 배포에서 확인 필요.
+- 다음 단계 후보: 보고 쓰기 고르기 화면, 보고서 양식(필수만 펼치고 「더 적을 것」 접기, 제출 막대 고정), PC 사이드바 로고·관리자 홈 숫자 4칸.
