@@ -12,6 +12,7 @@ import { listGroupsOrdered } from "@/lib/groups";
 import { notificationCategory } from "@/lib/notification-category";
 import { addDays, formatDate, formatWeek, reportDeadline, reportWeek, todayKST } from "@/lib/week";
 import { loadAdminSubmissions } from "@/lib/admin-submissions";
+import { HomeDesk } from "@/components/home-desk";
 
 export default function HomePage(props: PageProps<"/">) {
   return (
@@ -96,9 +97,11 @@ async function HomeContent({ searchParams }: PageProps<"/">) {
         </nav>
       </div>
       {sundayNotice ? <SundayNoticePopup sunday={sundayNotice.sunday} label={formatDate(sundayNotice.sunday)} body={sundayNotice.body} version={sundayNotice.updated_at} canWrite={isClergy(profile) || profile.is_admin} /> : null}
+      {/* PC(왼쪽 메뉴): 교역자·관리자는 숫자 4칸 + 확인 대기 표 + 부서별 제출. 휴대폰은 아래 확인 요약 카드 그대로 */}
+      {staff && !(failed && !adminStatus) ? <HomeDesk week={week} reports={scopeReports} parts={scopeParts.map((g) => ({ ...g, settings: groups.find((x) => x.id === g.id)?.settings }))} noMeeting={scopeNoMeeting} deadlineText={deadlineText} listHref={listHref} admin={Boolean(adminStatus)} openIncidents={openIncidents} sundayNotice={Boolean(sundayNotice)} canWriteNotice={isClergy(profile) || profile.is_admin} /> : null}
       <div className="home-cols home-lift"><div className="home-col-main">
         {staff ? (
-          <Card className="home-hero mb-4">
+          <Card className="home-hero home-hero-staff mb-4">
             {failed && !adminStatus ? <p role="alert" className="text-danger">현황을 불러오지 못했습니다. 새로고침해 주세요.</p> : <>
               <div className="flex items-baseline justify-between gap-3">
                 <p className="home-label">확인을 기다리는 보고</p>

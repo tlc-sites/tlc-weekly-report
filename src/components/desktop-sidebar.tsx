@@ -33,7 +33,8 @@ export async function DesktopSidebar(){
  const role=profile.recipient_role==="pastor"?"담임목사":profile.recipient_role==="pastor_wife"?"담임사모":[profile.is_minister?"교역자":"",profile.is_admin?"관리자":""].filter(Boolean).join(" · ")||positions[0]||"팀원";
  return <><aside data-print-hide className="app-sidebar" aria-label="사이드 메뉴">
   <div className="app-sidebar-brand">
-   <Link href="/" className="min-w-0 flex-1"><b>TLC 교회 보고서</b><small>이번 주 {formatWeek(week)}</small></Link>
+   {/* eslint-disable-next-line @next/next/no-img-element -- 작은 흰 로고 한 장(휴대폰 머리말과 같은 파일) */}
+   <Link href="/" className="app-sidebar-home min-w-0 flex-1" title={`이번 주 ${formatWeek(week)}`}><img src="/icons/church-logo-white.png" alt="" width={40} height={36} className="app-brand-mark"/><span className="app-brand-name"><b>교회 보고서</b><small>THE LORD&apos;S CHURCH</small></span></Link>
   </div>
   <DesktopSidebarNav agenda={agenda} clergy={isClergy(profile)} manage={canManage(profile)} pd={pd} senior={isSenior(profile)} sections={sections} name={profile.real_name??"이름 없음"} role={role}/>
  </aside><DesktopReportColumn/>

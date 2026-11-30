@@ -688,3 +688,74 @@ body:has(.report-submit-bar) main { padding-bottom: calc(var(--bottom-nav-height
 .report-save-info > div:first-child { justify-content: center; flex-wrap: nowrap; }
 .report-save-info .report-save-status { margin: 0; }
 .report-save-info .info-box { max-height: 40vh; overflow-y: auto; text-align: left; }
+
+/* 2026-11 개편 4단계: PC 왼쪽 메뉴 — 흰 교회 로고, 짙은 버건디, 고른 메뉴는 흰 글자 + 옅은 배경 + 왼쪽 짧은 선 */
+@media (min-width: 900px) { .app-sidebar { --side: #4a1e1e; } }
+.app-sidebar-home { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+.app-sidebar-home .app-brand-name b { font-size: 19px; }
+.app-sidebar-home .app-brand-name small { font-size: 11px; color: var(--side-muted); opacity: 1; }
+.app-sidebar-item { position: relative; }
+.app-sidebar-item[aria-current="page"] { background: rgb(255 255 255 / .1); color: #ffffff; }
+.app-sidebar-item[aria-current="page"]::before { content: ""; position: absolute; left: -10px; top: 50%; width: 3px; height: 20px; border-radius: 0 3px 3px 0; background: #ffffff; transform: translateY(-50%); }
+.app-sidebar-part[aria-current="page"] { color: #ffffff; }
+/* 교역자·관리자 홈 PC 화면 */
+.home-desk { display: none; }
+@media (min-width: 900px) {
+  body:has(.app-sidebar) .home-desk { display: block; margin-bottom: 1.5rem; }
+  body:has(.app-sidebar) .home-hero-staff { display: none; }
+}
+.desk-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1.25rem; }
+.desk-stat { display: flex; flex-direction: column; gap: .25rem; padding: 1.125rem 1.25rem; border: 1px solid var(--border); border-radius: 1rem; background: var(--surface); }
+.desk-stat:hover { border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); }
+.desk-stat-label { font-size: 15px; font-weight: 600; color: var(--label); }
+.desk-stat-num { font-size: 30px; font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--foreground); }
+.desk-stat-num.is-accent { color: var(--accent); }
+.desk-stat-sub { font-size: 15px; color: var(--muted); }
+.desk-cols { display: grid; grid-template-columns: minmax(0, 1fr) 22rem; gap: 1.25rem; align-items: start; }
+.desk-title { font-family: var(--font-display); font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+.desk-title span { margin-left: .25rem; font-family: var(--font-sans); font-size: 18px; font-weight: 600; color: var(--accent); }
+.desk-wait-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.125rem 1.5rem; }
+.desk-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.desk-table th { padding: .625rem 1rem; text-align: left; font-weight: 600; color: var(--muted); background: var(--background); border-top: 1px solid var(--border); }
+.desk-table td { padding: .75rem 1rem; border-top: 1px solid var(--border); vertical-align: middle; }
+.desk-table th:first-child, .desk-table td:first-child { padding-left: 1.5rem; }
+.desk-table th:last-child, .desk-table td:last-child { padding-right: 1.5rem; }
+.desk-flag { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--danger); white-space: nowrap; }
+.desk-flag::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.desk-more { display: flex; min-height: 48px; align-items: center; justify-content: center; border-top: 1px solid var(--border); font-size: 15px; font-weight: 600; color: var(--accent); }
+.desk-bars { display: flex; flex-direction: column; gap: .75rem; }
+.desk-bars li { display: grid; grid-template-columns: 7rem minmax(0, 1fr) 3.5rem; align-items: center; gap: .75rem; font-size: 15px; }
+.desk-bar-label { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.desk-bar { height: 6px; border-radius: 6px; background: var(--border); overflow: hidden; }
+.desk-bar i { display: block; height: 100%; border-radius: 6px; background: var(--accent); }
+.desk-bar-num { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+.desk-links > li + li { border-top: 1px solid var(--border); }
+.desk-links a { display: flex; min-height: 60px; align-items: center; gap: .75rem; padding: .75rem 1.25rem; font-size: 15px; }
+.desk-links a > svg { flex: none; color: var(--muted); }
+@media (max-width: 1180px) { .desk-cols { grid-template-columns: minmax(0, 1fr); } .desk-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* 전체 제출현황: 상태 칩 + 파트 표(휴대폰은 두 줄) */
+.sub-chips { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+.sub-chip { display: inline-flex; min-height: 44px; align-items: center; padding: .375rem 1.125rem; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sub-chip[aria-current="true"] { border-color: var(--accent); background: var(--accent); color: var(--accent-foreground); }
+.sub-row { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; grid-template-areas: "part part part action" "state n1 n2 action"; column-gap: .875rem; row-gap: .125rem; align-items: center; padding: .875rem 1rem; border-top: 1px solid var(--border); font-size: 15px; }
+.sub-row:first-child { border-top: 0; }
+.sub-row.is-on { background: color-mix(in srgb, var(--accent) 5%, transparent); }
+.sub-row > :nth-child(1) { display: none; }
+.sub-row > :nth-child(2) { grid-area: part; }
+.sub-row > :nth-child(3) { grid-area: state; }
+.sub-row > :nth-child(4) { grid-area: n1; color: var(--muted); white-space: nowrap; }
+.sub-row > :nth-child(5) { grid-area: n2; color: var(--muted); white-space: nowrap; }
+.sub-action { text-align: right; }
+.sub-row > :nth-child(6) { grid-area: action; }
+.sub-head { display: none; }
+.sub-note { padding: .875rem 1rem; border-top: 1px solid var(--border); font-size: 15px; color: var(--muted); }
+@media (min-width: 900px) {
+  .sub-row { grid-template-columns: 9rem minmax(0, 1.4fr) minmax(0, 1fr) 5rem 5rem 7.5rem; grid-template-areas: none; padding: .75rem 1.5rem; }
+  .sub-row > * { grid-area: auto !important; }
+  .sub-row > :nth-child(1) { display: block; color: var(--muted); }
+  .sub-row > :nth-child(4), .sub-row > :nth-child(5) { color: inherit; }
+  .sub-head { display: grid; background: var(--background); font-weight: 600; color: var(--muted); }
+  .sub-mlabel { display: none; }
+  .sub-note { padding: 1rem 1.5rem; }
+}
+.desk-table th, .desk-table td:nth-child(2), .desk-table td:nth-child(4), .desk-table td:nth-child(5) { white-space: nowrap; }
