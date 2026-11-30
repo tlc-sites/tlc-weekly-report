@@ -224,9 +224,10 @@ export const keepPhrase = (text: string) =>
 export const cueTime = (start: string, r: CueRow) => `${clockAt(start, r.from)} -${r.to === null ? "" : " " + clockAt(start, r.to)}`;
 
 /** 큐시트 제목: '2026.11.8 1st. (08:20)' */
-export function cueTitle(date: string, label: string, start: string) {
+/** 큐시트 제목: 날짜와 이름표만. 시작 시각은 오른쪽 큰 시각에만 둔다(2026-11-30 요청). */
+export function cueTitle(date: string, label: string) {
   const [y, m, d] = date.split("-").map(Number);
-  return `${y}.${m}.${d} ${label} (${start})`;
+  return `${y}.${m}.${d} ${label}`;
 }
 
 /** 성찬 곡 칸(헌금 다음). 성찬주간(conditions.communion)이 켜졌을 때만 큐시트·PD 체크리스트 송리스트에 보인다. */

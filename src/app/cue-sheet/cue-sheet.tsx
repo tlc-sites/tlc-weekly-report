@@ -150,7 +150,7 @@ function Sheet({s,date,day,lang,v,conds,readOnly=false,onChange,onBlur,onLeave}:
  // 화면 장에는 id를 둬 PD 체크리스트의 「큐시트 열기」가 그 예배로 바로 온다(인쇄용 장은 id 없음).
  return <section id={onChange?"cue-"+s.key:undefined} className="sheet cue-sheet svc" style={{"--svc":s.color} as CSSProperties} lang={en?"en":"ko"} aria-label={`${s.name} ${en?"English":"한글"}`}>
   <div className="sheet-head">
-   <div><div className="eyebrow">TLC {en?`${day.en} Cue Sheet`:`${day.ko} 큐시트`}</div><h2>{cueTitle(date,s.cue.label,s.start)}</h2></div>
+   <div><div className="eyebrow">TLC {en?`${day.en} Cue Sheet`:`${day.ko} 큐시트`}</div><h2>{cueTitle(date,s.cue.label)}</h2></div>
    <div className="right">
     {onLeave?<Link className="btn" href={`/pd-checklist?service=${s.key}&date=${date}`} onClick={onLeave} data-print-hide>PD 체크리스트 ›</Link>:null}
     <div className="lockup"><small>{en?serviceNameEn(s.cue.label):s.name}</small><b className="num">{s.start}</b></div>

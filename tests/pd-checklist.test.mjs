@@ -190,9 +190,9 @@ test('큐시트: 예배별 양식이 새 버전에 들어가고, 큐시트 값�
  assert.equal(cueTime(life.start,life.cue.rows.at(-1)),'19:05 -');
  // 순서 표 시간은 24시간제
  assert.deepEqual(by.sun3.cue.rows.map(r=>cueTime(by.sun3.start,r)).slice(0,2),['13:00 - 13:20','13:20 - 13:35']);
- assert.equal(cueTitle('2026-11-08',s1.cue.label,s1.start),'2026.11.8 1st. (08:20)');
- assert.equal(cueTitle('2026-11-08',by.sun3.cue.label,by.sun3.start),'2026.11.8 3rd. (13:00)');
- assert.equal(cueTitle('2026-11-08',by.life.cue.label,by.life.start),'2026.11.8 LIFELINE (18:00)');
+ assert.equal(cueTitle('2026-11-08',s1.cue.label),'2026.11.8 1st.');
+ assert.equal(cueTitle('2026-11-08',by.sun3.cue.label),'2026.11.8 3rd.');
+ assert.equal(cueTitle('2026-11-08',by.life.cue.label),'2026.11.8 LIFELINE');
  assert.deepEqual(s1.cue.staff.map(x=>x.key).slice(3,5),['r10','r19']);// DB63에서 녹음·모니터링이 다시
  // DB52: 1부 담당에서 녹음팀(r19)을 뺐다
  // (DB63에서 녹음·모니터링 r19로 다시 넣는다)
