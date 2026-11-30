@@ -4,7 +4,7 @@ import Link from "next/link";
 import {useRouter} from "next/navigation";
 import {BASE_SERVICES,clockAt,SERVICE_COLORS,serviceColor,type Block,type FlowStep,type Item,type PdTemplate,type RosterItem} from "@/lib/pd-checklist";
 import {allCheckIds,parseTemplate} from "@/lib/pd-template-schema";
-import {hasFocusLayout,syncRoster,toDirectRoster,toFocusLayout,usesCueSheet} from "@/lib/pd-focus-layout";
+import {hasFocusLayout,syncCue,syncRoster,toDirectRoster,toFocusLayout,usesCueSheet} from "@/lib/pd-focus-layout";
 import {savePdTemplate,setPdServiceRemoved} from "./actions";
 import {PdChecklist} from "./checklist";
 
@@ -27,7 +27,7 @@ function usedIds(t:T){
  const matrixRows=[...t.page1.rows.flat().flatMap(b=>b.items),...t.page2.during.items,...t.page2.after.items].flatMap(i=>i.type==="locationMatrix"?i.rows.map(r=>r.id):[]);
  // 명단 칸·큐시트 키도 피한다(새 명단 칸이 큐시트 값과 섞이지 않게)
  const rosterCols=t.page1.rows.flat().flatMap(b=>b.items).flatMap(i=>i.type==="roster"?i.lines.flatMap(l=>l.cols.map(c=>c.field)):[]);
- const cue=t.cue?[...t.cue.rows.flatMap(r=>r.lines.map(l=>l.key)),...t.cue.staff.map(x=>x.key)]:[];
+ const cue=t.cue?[...t.cue.rows.flatMap(r=>[r.id,...r.lines.map(l=>l.key)]),...t.cue.staff.map(x=>x.key)]:[];
  return [...allCheckIds(t),...matrixRows,...rosterCols,...cue,...t.page1.rows.flat().map(b=>b.id),...t.page2.roster.flatMap(g=>g.fields.map(f=>f.id)),...t.page2.report.fields.map(f=>f.id),...t.conditions.map(c=>c.id)];
 }
 
@@ -56,7 +56,7 @@ export function PdTemplateEditor({services,service,version,template,history,sund
 
  const save=(asNew?:{name:string;start:string})=>{
   // 명단에서 더하거나 뺀 칸을 담당자 칸에도 맞춘다
-  const synced=syncRoster(draft);
+  const synced=syncRoster(syncCue(draft));
   const content=asNew?{...synced,name:asNew.name.trim(),start:asNew.start}:synced;
   const p=parseTemplate(content);
   if(!p.ok){setMsg({kind:"error",lines:p.errors});window.scrollTo({top:0});return;}
@@ -165,6 +165,8 @@ export function PdTemplateEditor({services,service,version,template,history,sund
    <button type="button" className={add} onClick={()=>up(d=>{d.page2.flow.push({id:newId(d,"s"),label:"새 순서",next:"",style:"default"});})}>+ 순서</button>
   </Section>
 
+  {draft.cue?<CueEditor cue={draft.cue} start={draft.start} condSelect={condSelect} edit={fn=>up(d=>{if(d.cue)fn(d.cue);})} newId={p=>newId(draft,p)}/>:null}
+
   <Section title="담당자 칸" hint="한 줄은 6칸 너비입니다. 너비를 2·3·6으로 하면 칸이 넓어집니다.">
    {draft.page2.roster.map((g,gi)=><div key={gi} className="space-y-2 rounded-xl border border-border/70 p-3">
     <div className="flex flex-wrap items-end gap-2">
@@ -245,6 +247,46 @@ function removeCondition(d:T,id:string){
  for(const s of d.page2.flow){if(s.condition===id)s.condition=null;if(s.subWhen)delete s.subWhen[id];}
 }
 function forEachItem(d:T,fn:(it:Item)=>void){for(const it of [...d.page1.rows.flat().flatMap(b=>b.items),...d.page2.during.items,...d.page2.after.items,...d.page2.flow.flatMap(s=>s.focus?.checks??[])])fn(it);}
+
+// 큐시트 양식(순서·담당·송리스트 곡 수). 칸에 적는 값의 키는 그대로 두어(체크리스트 명단과 같은 값) 이름표·시각·순서만 고친다.
+// 새 줄·새 담당은 새 키(큐시트에서 적고, 체크리스트 명단에 같은 키 칸을 두면 거기에도 보인다).
+function CueEditor({cue,start,condSelect,edit,newId}:{cue:NonNullable<T["cue"]>;start:string;condSelect:(v:string|null|undefined,f:(v:string|null)=>void)=>ReactNode;
+ edit:(fn:(c:NonNullable<T["cue"]>)=>void)=>void;newId:(prefix:string)=>string}){
+ const num=(v:string)=>Math.max(-600,Math.min(600,Math.trunc(Number(v)||0)));
+ return <Section title="큐시트" hint="주일예배 큐시트의 순서·담당 칸입니다. 시각은 시작 시각 기준 분(0 = 시작)입니다. 칸을 빼도 지난 회차에 적은 값은 남습니다.">
+  <L label="이름표 (예: 1st.)" className="w-48"><input className={inp+" w-full"} value={cue.label} maxLength={20} onChange={e=>edit(c=>{c.label=e.target.value;})}/></L>
+  <div className="space-y-2">
+   <div className="text-sm font-semibold">순서 (Contents)</div>
+   {cue.rows.map((r,i)=><div key={r.id} className="space-y-1.5 rounded-xl border border-border/70 p-3">
+    <div className="flex flex-wrap items-end gap-2">
+     <L label="순서" className="w-32"><input className={inp+" w-full"} value={r.ko} maxLength={20} onChange={e=>edit(c=>{c.rows[i].ko=e.target.value;})}/></L>
+     <L label="English" className="w-40"><input className={inp+" w-full"} value={r.en} maxLength={30} onChange={e=>edit(c=>{c.rows[i].en=e.target.value;})}/></L>
+     <L label={`시작 분 → ${clockAt(start,r.from)}`} className="w-32"><input className={inp+" w-full"} type="number" min={-600} max={600} value={r.from} onChange={e=>edit(c=>{c.rows[i].from=num(e.target.value);})}/></L>
+     <L label={`끝 분 → ${r.to===null?"(없음)":clockAt(start,r.to)}`} className="w-32"><input className={inp+" w-full"} type="number" min={-600} max={600} placeholder="없음" value={r.to??""} onChange={e=>edit(c=>{c.rows[i].to=e.target.value===""?null:num(e.target.value);})}/></L>
+     {condSelect(r.condition,v=>edit(c=>{c.rows[i].condition=v;}))}
+     <Tools n={cue.rows.length} i={i} onMove={k=>edit(c=>move(c.rows,i,k))} onDel={()=>edit(c=>{if(c.rows.length>1)c.rows.splice(i,1);})}/>
+    </div>
+    <div className="flex flex-wrap items-center gap-1.5 text-sm"><span className="text-xs text-muted">적는 칸</span>
+     {r.lines.map((l,li)=><span key={l.key} className="inline-flex items-center gap-0.5"><input className={inp+" w-36"} aria-label="칸 안내 글" placeholder="안내 글(선택)" value={l.hint??""} maxLength={30} onChange={e=>edit(c=>{c.rows[i].lines[li].hint=e.target.value||undefined;})}/>
+      {r.lines.length>1?<button type="button" className={btn+" px-2 text-danger"} aria-label="칸 빼기" onClick={()=>edit(c=>{c.rows[i].lines.splice(li,1);})}>✕</button>:null}</span>)}
+     {r.lines.length<3?<button type="button" className={add} onClick={()=>edit(c=>{c.rows[i].lines.push({key:newId("c")});})}>+ 칸</button>:null}
+    </div>
+   </div>)}
+   {cue.rows.length<20?<button type="button" className={add} onClick={()=>edit(c=>{const last=c.rows.at(-1);const from=last?.to??last?.from??0;c.rows.push({id:newId("q"),ko:"새 순서",en:"New",from,to:from+5,lines:[{key:newId("c")}]});})}>+ 순서</button>:null}
+  </div>
+  <div className="space-y-2">
+   <div className="text-sm font-semibold">담당 (Staffs)</div>
+   {cue.staff.map((s,i)=><div key={s.key} className="flex flex-wrap items-center gap-2">
+    <input className={inp+" w-36"} aria-label="담당 이름" value={s.ko} maxLength={20} onChange={e=>edit(c=>{c.staff[i].ko=e.target.value;})}/>
+    <input className={inp+" w-44"} aria-label="English" value={s.en} maxLength={30} onChange={e=>edit(c=>{c.staff[i].en=e.target.value;})}/>
+    {s.key==="pd"?<span className="text-xs text-muted">PD 이름 칸</span>:null}
+    <Tools n={cue.staff.length} i={i} onMove={k=>edit(c=>move(c.staff,i,k))} onDel={()=>edit(c=>{c.staff.splice(i,1);})}/>
+   </div>)}
+   {cue.staff.length<20?<button type="button" className={add} onClick={()=>edit(c=>{c.staff.push({key:newId("r"),ko:"새 담당",en:"Staff"});})}>+ 담당</button>:null}
+  </div>
+  <L label="송리스트 곡 수 (헌금·성찬 곡은 따로)" className="w-56"><input className={inp+" w-full"} type="number" min={0} max={10} value={cue.songs} onChange={e=>edit(c=>{c.songs=Math.max(0,Math.min(10,Math.trunc(Number(e.target.value)||0)));})}/></L>
+ </Section>;
+}
 
 function Section({title,hint,children}:{title:string;hint?:string;children:ReactNode}){
  return <section className="space-y-3 rounded-2xl border border-border bg-surface p-4">

@@ -223,7 +223,6 @@ export const keepPhrase = (text: string) =>
 /** 큐시트 시간 칸: '08:20 - 08:40', 끝이 없으면 '19:05 -' */
 export const cueTime = (start: string, r: CueRow) => `${clockAt(start, r.from)} -${r.to === null ? "" : " " + clockAt(start, r.to)}`;
 
-/** 큐시트 제목: '2026.11.8 1st. (08:20)' */
 /** 큐시트 제목: 날짜와 이름표만. 시작 시각은 오른쪽 큰 시각에만 둔다(2026-11-30 요청). */
 export function cueTitle(date: string, label: string) {
   const [y, m, d] = date.split("-").map(Number);

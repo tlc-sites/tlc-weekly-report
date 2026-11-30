@@ -6,7 +6,7 @@ import {randomUUID} from 'node:crypto';
 import {SUPABASE_STUB} from './stub.mjs';
 import {applicableCheckIds,progress,clockAt,flowSub,visibleFlow,defaultConditions,cueTime,cueTitle,cueSongKeys,serviceColor,splitNames,serviceNameEn,keepPhrase,peopleFields} from '../src/lib/pd-checklist.ts';
 import {parseTemplate} from '../src/lib/pd-template-schema.ts';
-import {toFocusLayout,hasFocusLayout,toDirectRoster,directView,usesCueSheet,syncRoster} from '../src/lib/pd-focus-layout.ts';
+import {toFocusLayout,hasFocusLayout,toDirectRoster,directView,usesCueSheet,syncRoster,syncCue} from '../src/lib/pd-focus-layout.ts';
 import {effectiveConditions,cueBlanks,flowParts,BASE_SERVICES} from '../src/lib/pd-checklist.ts';
 
 async function setup(){
@@ -430,5 +430,22 @@ test('편집 화면 명단: 칸·줄을 더하고 빼면 저장 전에 담당자
  await db.query('insert into report.pd_templates(service_key,version,content) values($1,1,$2)',['fri1',JSON.stringify(s)]);
  const r=(await as('pd','select r.* from report.pd_run_save($1,$2,$3) r',['fri1','2026-12-04',JSON.stringify({roster:{r90:'홍길동'}})])).rows[0];
  assert.equal(r.roster.r90,'홍길동');
+ }finally{await db.close();}
+});
+
+test('편집 화면 큐시트: 순서를 빼면 FLOW 연결만 풀고, 곡 수를 바꾸면 체크리스트 송리스트 칸도 같은 수로',async()=>{
+ const {db}=await setup();try{
+ const s1=(await db.query("select content from report.pd_templates where service_key='sun1' order by version desc limit 1")).rows[0].content;
+ const t=toFocusLayout(s1).template;
+ const ref=t.page2.flow.find(s=>s.cue);assert.ok(ref,'FLOW에 큐시트 연결이 있어야');
+ const d=structuredClone(t);d.cue.rows=d.cue.rows.filter(r=>r.id!==ref.cue);d.cue.songs=5;
+ assert.ok(!parseTemplate(d).ok);// 그대로면 저장 검사에서 막힌다
+ const s=syncRoster(syncCue(d));const p=parseTemplate(s);assert.ok(p.ok,JSON.stringify(p.errors));
+ assert.equal(s.page2.flow.find(x=>x.id===ref.id).cue,undefined);
+ const songs=s.page2.roster.find(g=>g.fields.every(f=>f.id.startsWith('song'))).fields.map(f=>f.id);
+ assert.deepEqual(songs,['song1','song2','song3','song4','song5','song_off']);
+ const d3=structuredClone(s);d3.cue.songs=3;
+ assert.deepEqual(syncCue(d3).page2.roster.find(g=>g.fields.every(f=>f.id.startsWith('song'))).fields.map(f=>f.id),['song1','song2','song3','song_off']);
+ assert.deepEqual(syncCue(s),s);
  }finally{await db.close();}
 });

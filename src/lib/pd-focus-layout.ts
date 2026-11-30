@@ -87,6 +87,21 @@ export function syncRoster(src:PdTemplate):PdTemplate{
  return t;
 }
 
+/** 편집 화면 저장 전: 큐시트를 고친 뒤 체크리스트와 맞춘다.
+ *  뺀 순서를 가리키던 FLOW 칸은 연결만 풀고, 송리스트 곡 수가 바뀌면 체크리스트 송리스트 칸(song1…)도 같은 수로. */
+export function syncCue(src:PdTemplate):PdTemplate{
+ if(!src.cue)return src;
+ const t=clone(src);const cue=t.cue!;
+ for(const s of t.page2.flow)if(s.cue&&!cue.rows.some(r=>r.id===s.cue))delete s.cue;
+ const g=t.page2.roster.find(x=>x.fields.length>0&&x.fields.every(f=>f.id.startsWith("song")));
+ if(g){
+  const want=Array.from({length:cue.songs},(_,i)=>"song"+(i+1));
+  const has=new Map(g.fields.map(f=>[f.id,f]));
+  g.fields=[...want.map(id=>has.get(id)??{id,label:id.slice(4),span:1 as const,multiple:false}),...g.fields.filter(f=>!/^song\d+$/.test(f.id))];
+ }
+ return t;
+}
+
 /** 화면용: 큐시트를 쓰지 않는 예배는 큐시트 확인을 숨기고(진행 숫자에서도 빠짐) 명단 안내 문구를 바꾼다. 템플릿은 그대로. */
 export function directView(src:PdTemplate):PdTemplate{
  if(!src.page1.rows.flat().some(b=>b.items.some(i=>i.type==="cueCheck"||i.type==="roster")))return src;
