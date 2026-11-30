@@ -2,9 +2,9 @@
 import {useEffect,useMemo,useState,useTransition,type ReactNode} from "react";
 import Link from "next/link";
 import {useRouter} from "next/navigation";
-import {BASE_SERVICES,clockAt,SERVICE_COLORS,serviceColor,type Block,type FlowStep,type Item,type PdTemplate} from "@/lib/pd-checklist";
+import {BASE_SERVICES,clockAt,SERVICE_COLORS,serviceColor,type Block,type FlowStep,type Item,type PdTemplate,type RosterItem} from "@/lib/pd-checklist";
 import {allCheckIds,parseTemplate} from "@/lib/pd-template-schema";
-import {hasFocusLayout,toDirectRoster,toFocusLayout,usesCueSheet} from "@/lib/pd-focus-layout";
+import {hasFocusLayout,syncRoster,toDirectRoster,toFocusLayout,usesCueSheet} from "@/lib/pd-focus-layout";
 import {savePdTemplate,setPdServiceRemoved} from "./actions";
 import {PdChecklist} from "./checklist";
 
@@ -25,7 +25,10 @@ const timeOf=(iso:string)=>new Date(iso).toLocaleString("ko-KR",{timeZone:"Asia/
 /** 이미 쓰는 ID 모두(새 ID가 겹치지 않게). 담당자·보고 칸·블록·위치표 행 ID까지 함께 피한다. */
 function usedIds(t:T){
  const matrixRows=[...t.page1.rows.flat().flatMap(b=>b.items),...t.page2.during.items,...t.page2.after.items].flatMap(i=>i.type==="locationMatrix"?i.rows.map(r=>r.id):[]);
- return [...allCheckIds(t),...matrixRows,...t.page1.rows.flat().map(b=>b.id),...t.page2.roster.flatMap(g=>g.fields.map(f=>f.id)),...t.page2.report.fields.map(f=>f.id),...t.conditions.map(c=>c.id)];
+ // 명단 칸·큐시트 키도 피한다(새 명단 칸이 큐시트 값과 섞이지 않게)
+ const rosterCols=t.page1.rows.flat().flatMap(b=>b.items).flatMap(i=>i.type==="roster"?i.lines.flatMap(l=>l.cols.map(c=>c.field)):[]);
+ const cue=t.cue?[...t.cue.rows.flatMap(r=>r.lines.map(l=>l.key)),...t.cue.staff.map(x=>x.key)]:[];
+ return [...allCheckIds(t),...matrixRows,...rosterCols,...cue,...t.page1.rows.flat().map(b=>b.id),...t.page2.roster.flatMap(g=>g.fields.map(f=>f.id)),...t.page2.report.fields.map(f=>f.id),...t.conditions.map(c=>c.id)];
 }
 
 export function PdTemplateEditor({services,service,version,template,history,sunday,saved,removed=[]}:{
@@ -52,7 +55,9 @@ export function PdTemplateEditor({services,service,version,template,history,sund
  const newId=(d:T,prefix:string)=>{const taken=new Set([...usedIds(template),...usedIds(d)]);let n=1;while(taken.has(prefix+n))n++;return prefix+n;};
 
  const save=(asNew?:{name:string;start:string})=>{
-  const content=asNew?{...draft,name:asNew.name.trim(),start:asNew.start}:draft;
+  // 명단에서 더하거나 뺀 칸을 담당자 칸에도 맞춘다
+  const synced=syncRoster(draft);
+  const content=asNew?{...synced,name:asNew.name.trim(),start:asNew.start}:synced;
   const p=parseTemplate(content);
   if(!p.ok){setMsg({kind:"error",lines:p.errors});window.scrollTo({top:0});return;}
   startSave(async()=>{
@@ -387,10 +392,18 @@ function ItemBody({it,edit,newId,teams,condSelect,rosterFields}:{it:Item;edit:Ed
     <button type="button" className={add} onClick={()=>edit(x=>{if(x.type==="locationMatrix")x.rows.push({id:newId("m"),label:""});})}>+ 위치</button></div>
   </>;
   // 명단은 '새 양식으로 바꾸기'가 만든다. 칸 이름만 고칠 수 있다(이름은 큐시트·담당자 칸 값).
-  case "roster":return <div className="space-y-1">{it.lines.map((l,li)=><div key={li} className="flex flex-wrap items-center gap-1.5 text-sm">
-   <b className="w-20 shrink-0">{l.label}</b>
-   {l.cols.map((c,ci)=><input key={ci} className={inp+" w-24"} aria-label={`${l.label} 칸 이름`} value={c.label} maxLength={20} onChange={e=>edit(x=>{if(x.type==="roster")x.lines[li].cols[ci].label=e.target.value;})}/>)}
-  </div>)}</div>;
+  // 예배마다 섬김 구성이 달라 줄·칸을 더하고 뺄 수 있다. 칸을 빼도 지난 회차에 적은 이름은 남는다(같은 칸을 다시 두면 보인다).
+  case "roster":{
+   const R=(f:(x:RosterItem)=>void)=>edit(x=>{if(x.type==="roster")f(x);});
+   return <div className="space-y-2">{it.lines.map((l,li)=><div key={li} className="flex flex-wrap items-center gap-1.5 text-sm">
+    <input className={inp+" w-24 font-semibold"} aria-label="줄 이름" value={l.label} maxLength={20} onChange={e=>R(x=>{x.lines[li].label=e.target.value;})}/>
+    {l.cols.map((c,ci)=><span key={c.field} className="inline-flex items-center gap-0.5"><input className={inp+" w-24"} aria-label={`${l.label} 칸 이름`} value={c.label} maxLength={20} onChange={e=>R(x=>{x.lines[li].cols[ci].label=e.target.value;})}/>
+     <button type="button" className={btn+" px-2 text-danger"} aria-label={`${c.label} 칸 빼기`} onClick={()=>R(x=>{x.lines[li].cols.splice(ci,1);if(!x.lines[li].cols.length&&x.lines.length>1)x.lines.splice(li,1);})}>✕</button></span>)}
+    {l.cols.length<8?<button type="button" className={add} onClick={()=>R(x=>{x.lines[li].cols.push({label:"새 칸",field:newId("r")});})}>+ 칸</button>:null}
+    {it.lines.length>1?<button type="button" className={btn+" px-2 text-danger"} aria-label={`${l.label} 줄 삭제`} onClick={()=>R(x=>{x.lines.splice(li,1);})}>줄 ✕</button>:null}
+   </div>)}
+   {it.lines.length<4?<button type="button" className={add} onClick={()=>R(x=>{x.lines.push({label:"새 줄",cols:[{label:"새 칸",field:newId("r")}]});})}>+ 줄</button>:null}
+   <p className="text-xs text-muted">칸을 빼려면 ✕를 누르세요(이름을 비우면 저장되지 않습니다).</p></div>;}
   case "cueCheck":return <div className="flex flex-wrap gap-1.5">
    <input className={inp+" min-w-40 flex-1"} aria-label="문구" value={it.text} maxLength={60} onChange={e=>edit(x=>{if(x.type==="cueCheck")x.text=e.target.value;})}/>
    <input className={inp+" min-w-40 flex-1"} aria-label="작은 글" placeholder="작은 글(선택)" value={it.sub??""} maxLength={60} onChange={e=>edit(x=>{if(x.type==="cueCheck")x.sub=e.target.value||undefined;})}/>

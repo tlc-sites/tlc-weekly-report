@@ -62,6 +62,31 @@ export function toDirectRoster(src:PdTemplate):LayoutResult{
  return {template:t,notes};
 }
 
+/** 편집 화면 저장 전: 명단 칸과 담당자 칸(page2.roster)을 맞춘다.
+ *  명단에 새로 더한 칸(담당자 칸·큐시트에 없는 키)은 '명단(직접 적기)' 구분에 넣고,
+ *  명단에서 뺀 칸은 다른 곳(섬기는 사람 표·집중 구간 담당·구간 끝)에서 안 쓰면 담당자 칸에서도 지운다(2쪽에 따로 나오지 않게). */
+export function syncRoster(src:PdTemplate):PdTemplate{
+ const items=src.page1.rows.flat().flatMap(b=>b.items);
+ const ros=items.filter((i):i is RosterItem=>i.type==="roster");
+ if(!ros.length)return src;
+ const t=clone(src);
+ const cols=new Map(ros.flatMap(r=>r.lines.flatMap(l=>l.cols)).map(c=>[c.field,c.label]));
+ const cueIds=new Set(t.cue?[...t.cue.rows.flatMap(r=>r.lines.map(l=>l.key)),...t.cue.staff.map(s=>s.key)]:[]);
+ const other=new Set([
+  ...items.flatMap(i=>i.type==="people"?i.people.flatMap(p=>p.field?[p.field]:[]):[]),
+  ...t.page2.flow.flatMap(s=>s.focus?.owners?.flatMap(o=>o.field?[o.field]:[])??[]),
+  ...(t.page2.focus?.endField?[t.page2.focus.endField]:[]),
+ ]);
+ const team=new Set([...WORSHIP,...SOUND,...TECH].map(x=>x[1]));
+ // 뺀 칸: 직접 적기 구분의 칸, 또는 명단 표준 칸(예배팀·음향팀·기술팀 키)
+ for(const g of t.page2.roster)g.fields=g.fields.filter(f=>cols.has(f.id)||other.has(f.id)||!(g.group===DIRECT_GROUP||team.has(f.id)));
+ t.page2.roster=t.page2.roster.filter(g=>g.fields.length);
+ const ids=new Set(t.page2.roster.flatMap(g=>g.fields.map(f=>f.id)));
+ const add=[...cols].filter(([k])=>!ids.has(k)&&!cueIds.has(k)).map(([id,label])=>({id,label:label||"칸",span:1 as const,multiple:true}));
+ if(add.length){const g=t.page2.roster.find(x=>x.group===DIRECT_GROUP);if(g)g.fields.push(...add);else t.page2.roster.push({group:DIRECT_GROUP,sub:"",fields:add});}
+ return t;
+}
+
 /** 화면용: 큐시트를 쓰지 않는 예배는 큐시트 확인을 숨기고(진행 숫자에서도 빠짐) 명단 안내 문구를 바꾼다. 템플릿은 그대로. */
 export function directView(src:PdTemplate):PdTemplate{
  if(!src.page1.rows.flat().some(b=>b.items.some(i=>i.type==="cueCheck"||i.type==="roster")))return src;

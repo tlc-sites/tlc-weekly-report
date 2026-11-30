@@ -6,7 +6,7 @@ import {randomUUID} from 'node:crypto';
 import {SUPABASE_STUB} from './stub.mjs';
 import {applicableCheckIds,progress,clockAt,flowSub,visibleFlow,defaultConditions,cueTime,cueTitle,cueSongKeys,serviceColor,splitNames,serviceNameEn,keepPhrase,peopleFields} from '../src/lib/pd-checklist.ts';
 import {parseTemplate} from '../src/lib/pd-template-schema.ts';
-import {toFocusLayout,hasFocusLayout,toDirectRoster,directView,usesCueSheet} from '../src/lib/pd-focus-layout.ts';
+import {toFocusLayout,hasFocusLayout,toDirectRoster,directView,usesCueSheet,syncRoster} from '../src/lib/pd-focus-layout.ts';
 import {effectiveConditions,cueBlanks,flowParts,BASE_SERVICES} from '../src/lib/pd-checklist.ts';
 
 async function setup(){
@@ -405,5 +405,30 @@ test('수요·금요(큐시트 없음): 명단 칸을 모두 두고 체크리스
  await db.query('insert into report.pd_templates(service_key,version,content) values($1,1,$2)',['fri1',JSON.stringify(fixed)]);
  const r=(await as('pd','select r.* from report.pd_run_save($1,$2,$3) r',['fri1','2026-12-04',JSON.stringify({roster:{r18:'김소은 (건반)',r21:'부산 음향'}})])).rows[0];
  assert.equal(r.roster.r18,'김소은 (건반)');
+ }finally{await db.close();}
+});
+
+test('편집 화면 명단: 칸·줄을 더하고 빼면 저장 전에 담당자 칸을 맞춘다(뺀 칸은 2쪽에 따로 안 나오고, 새 칸은 저장된다)',async()=>{
+ const {db,as}=await setup();try{
+ const life=(await db.query("select content from report.pd_templates where service_key='life' order by version desc limit 1")).rows[0].content;
+ const t=toFocusLayout({...life,id:'fri1',name:'금요예배'}).template;
+ const ros=t.page1.rows.flat().flatMap(b=>b.items).find(i=>i.type==='roster');
+ const line=n=>ros.lines.find(l=>l.label===n);
+ // 음향팀은 PA만, 기술팀에서 사진·부산 두 칸을 빼고, 예배팀에 '찬양 인도 보조'(새 칸 r90)
+ line('음향팀').cols=line('음향팀').cols.filter(c=>c.field==='r10');
+ line('기술팀').cols=line('기술팀').cols.filter(c=>!['r12','r15','r21'].includes(c.field));
+ line('예배팀').cols.push({label:'찬양 보조',field:'r90'});
+ const s=syncRoster(t);assert.ok(parseTemplate(s).ok,JSON.stringify(parseTemplate(s).errors));
+ const ids=new Set(s.page2.roster.flatMap(g=>g.fields.map(f=>f.id)));
+ for(const k of ['r19','r20','r12','r15','r21'])assert.ok(!ids.has(k),k);// 뺀 칸은 담당자 칸에서도
+ assert.ok(ids.has('r90')&&ids.has('r10')&&ids.has('r7'));// 새 칸은 더하고, 위원 칸은 그대로
+ assert.deepEqual(syncRoster(s),s);// 다시 맞춰도 그대로
+ // 칸 이름을 비우면 저장 검사에서 막힌다(✕로 빼야 함)
+ const bad=structuredClone(s);bad.page1.rows.flat().flatMap(b=>b.items).find(i=>i.type==='roster').lines[0].cols[0].label='';
+ assert.ok(!parseTemplate(bad).ok);
+ // 새 칸 값도 회차에 저장된다
+ await db.query('insert into report.pd_templates(service_key,version,content) values($1,1,$2)',['fri1',JSON.stringify(s)]);
+ const r=(await as('pd','select r.* from report.pd_run_save($1,$2,$3) r',['fri1','2026-12-04',JSON.stringify({roster:{r90:'홍길동'}})])).rows[0];
+ assert.equal(r.roster.r90,'홍길동');
  }finally{await db.close();}
 });
