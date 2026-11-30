@@ -11,6 +11,7 @@ const PATHS = {
   check: "M5 12.5l4.5 4.5L19 7.5",
   plus: "M12 5v14M5 12h14",
   chevron: "M9 6l6 6-6 6",
+  close: "M6 6l12 12M18 6 6 18",
 } as const;
 
 export type LineIconName = keyof typeof PATHS;
@@ -21,4 +22,9 @@ export function LineIcon({ name, size = 22, className = "" }: { name: LineIconNa
       <path d={PATHS[name]} />
     </svg>
   );
+}
+
+// 고른 칩·완료 표시 앞의 작은 체크(글자 기호 ✓ 대신 — 휴대폰에서 이모지로 바뀌지 않게)
+export function CheckMark({ size = 16 }: { size?: number }) {
+  return <LineIcon name="check" size={size} className="check-mark" />;
 }

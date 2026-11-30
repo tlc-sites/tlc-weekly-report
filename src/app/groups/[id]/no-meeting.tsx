@@ -1,5 +1,6 @@
 "use client";
 
+import { CheckMark } from "@/components/line-icons";
 import { useActionState, useState } from "react";
 import { SubmitButton } from "@/components/submit-button";
 import { Field, textareaClass, secondaryButtonClass } from "@/components/ui";
@@ -13,7 +14,7 @@ export function NoMeeting({ groupId, week, noMeeting, reason }: { groupId: strin
   return <section className="rounded-xl border border-border bg-surface p-4">
     <InfoTip className="mb-3" title={<span className="text-sm font-semibold">이번 주 모임이 없었나요?</span>} guide={HELP.noMeeting.guide}>{HELP.noMeeting.body}</InfoTip>
     {noMeeting ? <>
-      <p role="status" className="mb-2 font-medium text-accent">✓ 이번 주 모임 및 사역 해당 사항 없음으로 등록했습니다.</p>
+      <p role="status" className="mb-2 font-medium text-accent"><CheckMark/> 이번 주 모임 및 사역 해당 사항 없음으로 등록했습니다.</p>
       <p className="mb-3 whitespace-pre-wrap text-sm">사유: {reason}</p>
       <form action={action}>
         <input type="hidden" name="groupId" value={groupId} /><input type="hidden" name="week" value={week} /><input type="hidden" name="on" value="false" />

@@ -80,12 +80,12 @@ async function MoreContent() {
       <PageTitle>더보기</PageTitle>
       {sections.map((s) => (
         <section key={s.title} className="mb-6" aria-label={s.title}>
-          <h2 className="mb-2 text-xl font-semibold">{s.title}</h2>
+          <h2 className="home-sec-title">{s.title}</h2>
           <Card><ul className="divide-y divide-border">{s.rows.map(row)}</ul></Card>
         </section>
       ))}
       <section className="mb-6" aria-label="내 소속">
-        <h2 className="mb-2 text-xl font-semibold">내 소속</h2>
+        <h2 className="home-sec-title">내 소속</h2>
         <Card>
           {myGroups.length ? (
             <ul className="divide-y divide-border">

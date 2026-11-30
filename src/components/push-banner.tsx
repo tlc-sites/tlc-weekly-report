@@ -1,4 +1,5 @@
 "use client";
+import { LineIcon } from "@/components/line-icons";
 
 import { useEffect, useState } from "react";
 import Link from "@/components/pending-link";
@@ -40,9 +41,9 @@ export function PushBanner() {
           } catch {}
           setShow(false);
         }}
-        className="text-muted"
+        className="inline-flex size-11 items-center justify-center text-muted"
       >
-        ✕
+        <LineIcon name="close" size={20} />
       </button>
     </div>
   );

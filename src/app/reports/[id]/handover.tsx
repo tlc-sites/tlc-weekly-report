@@ -1,5 +1,6 @@
 "use client";
 
+import { CheckMark } from "@/components/line-icons";
 import { useState, useTransition } from "react";
 import { markHandover } from "./handover-actions";
 
@@ -47,7 +48,7 @@ export function HandoverPicker({ reportId, rows, marks }: { reportId: string; ro
                       onClick={() => toggle(row, line, !mark)}
                       className={`flex min-h-11 w-full items-start gap-2 rounded-lg border px-3 py-2 text-left text-[15px] ${mark ? "border-accent bg-accent/10" : "border-border"} disabled:opacity-80`}
                     >
-                      <span aria-hidden="true" className="mt-0.5 shrink-0">{mark ? "☑" : "☐"}</span>
+                      <span aria-hidden="true" className={`box-mark mt-0.5${mark ? " on" : ""}`}>{mark ? <CheckMark size={14} /> : null}</span>
                       <span className="min-w-0 flex-1 whitespace-pre-wrap break-words">
                         {line}
                         {mark ? <span className="mt-1 block text-sm text-muted">{mark.done ? "이어받음" : "숙지"} · {mark.checkedBy}{locked ? " 표시" : ""}</span> : null}

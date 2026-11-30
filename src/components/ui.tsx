@@ -17,13 +17,9 @@ export function StatusChip({ tone, children }: { tone: StatusTone; children: Rea
   return <span className={`st st-${tone}`}>{children}</span>;
 }
 
+// 상태·표시 글자: 「점 + 글자」(바탕을 칠하지 않는다, 2026-11 개편). 색과 함께 늘 글자를 쓴다.
 export function Badge({ children, tone = "muted" }: { children: ReactNode; tone?: "muted" | "accent" | "danger" }) {
-  const toneClass = {
-    muted: "bg-border/60 text-muted",
-    accent: "bg-accent/15 text-accent",
-    danger: "bg-danger/10 text-danger",
-  }[tone];
-  return <span className={`inline-flex shrink-0 rounded-full px-2.5 py-0.5 text-[15px] font-medium ${toneClass}`}>{children}</span>;
+  return <span className={`st st-tag-${tone}`}>{children}</span>;
 }
 
 export function Field({ label, children, hint }: { label: string; children: ReactNode; hint?: string }) {

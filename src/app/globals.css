@@ -759,3 +759,11 @@ body:has(.report-submit-bar) main { padding-bottom: calc(var(--bottom-nav-height
   .sub-note { padding: 1rem 1.5rem; }
 }
 .desk-table th, .desk-table td:nth-child(2), .desk-table td:nth-child(4), .desk-table td:nth-child(5) { white-space: nowrap; }
+/* 2026-11 개편 5단계: 글자 기호(✓ ☑ ✕) 대신 얇은 선 아이콘 */
+.check-mark { display: inline-block; flex: none; vertical-align: -3px; margin-right: 4px; }
+.box-mark { display: inline-flex; flex: none; width: 20px; height: 20px; align-items: center; justify-content: center; border: 1.5px solid #c9ccd3; border-radius: 5px; background: var(--surface); }
+.box-mark.on { border-color: var(--accent); background: var(--accent); color: var(--accent-foreground); }
+.box-mark .check-mark { margin: 0; vertical-align: 0; }
+.st-tag-muted { color: var(--muted); }
+.st-tag-accent { color: var(--accent); }
+.st-tag-danger { color: var(--danger); }
