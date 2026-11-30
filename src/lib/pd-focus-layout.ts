@@ -16,7 +16,65 @@ const label=(s:FlowStep)=>s.label.replace(/\s/g,"");
 
 export type LayoutResult={template:PdTemplate;notes:string[]};
 
-export function toFocusLayout(src:PdTemplate):LayoutResult{
+/** 큐시트를 쓰는 예배(주일 기본 네 예배)인가. 수요·금요 등은 큐시트를 따로 만들지 않아 명단을 체크리스트에서 바로 적는다(2026-11-30 요청). */
+// (pd-checklist의 BASE_SERVICES와 같은 목록. 테스트가 같은지 본다. 값 import를 하지 않아 node --test로 바로 읽힌다.)
+const CUE_SERVICES=["sun1","sun2","sun3","life"];
+export const usesCueSheet=(service:string)=>CUE_SERVICES.includes(service);
+const DIRECT_ASIDE="이름을 눌러서 바로 적습니다";
+const DIRECT_GROUP="명단(직접 적기)";
+
+type Col=RosterItem["lines"][number]["cols"][number];
+/** 명단의 예배팀·음향팀·기술팀 줄. direct면 큐시트·담당자 칸에 없는 칸도 모두 두고, 그 칸은 page2.roster에 더한다. */
+function teamLines(t:PdTemplate,direct:boolean):RosterItem["lines"]{
+ const rosterIds=new Set(t.page2.roster.flatMap(g=>g.fields.map(f=>f.id)));
+ const cueIds=new Set(t.cue?[...t.cue.rows.flatMap(r=>r.lines.map(l=>l.key)),...t.cue.staff.map(s=>s.key)]:[]);
+ const known=(k:string)=>direct||rosterIds.has(k)||cueIds.has(k);
+ const line=(rows:[string,string,number,boolean][]):Col[]=>rows.filter(([,k])=>known(k)).map(([l,k,w,two])=>({label:l,field:k,...(w!==1?{w}:{}),...(two?{two}:{})}));
+ const sound=line(SOUND);const split=sound.length>1;
+ const lines=[
+  {label:"예배팀",cols:line(WORSHIP)},
+  ...(split?[{label:"음향팀",cols:sound}]:[]),
+  {label:"기술팀",cols:[...(split?[]:sound.map(c=>({...c,label:"음향"}))),...line(TECH)]},
+ ].filter(l=>l.cols.length);
+ if(direct){
+  const add=lines.flatMap(l=>l.cols).filter(c=>!rosterIds.has(c.field)).map(c=>({id:c.field,label:c.label,span:1 as const,multiple:true}));
+  if(add.length){
+   const g=t.page2.roster.find(x=>x.group===DIRECT_GROUP);
+   if(g)g.fields.push(...add);else t.page2.roster.push({group:DIRECT_GROUP,sub:"",fields:add});
+  }
+ }
+ return lines;
+}
+
+/** 이미 새 양식인 수요·금요 등: 명단을 직접 적는 칸으로 맞춘다(예배팀 악기·싱어, 음향팀, 기술팀 칸을 모두, 큐시트 확인은 뺀다). */
+export function toDirectRoster(src:PdTemplate):LayoutResult{
+ const t=clone(src);const notes:string[]=[];
+ for(const b of t.page1.rows.flat()){
+  const n=b.items.length;b.items=b.items.filter(i=>i.type!=="cueCheck");
+  if(b.items.length<n)notes.push(`'${b.label} ${b.title}' 블록에서 큐시트 확인을 뺐습니다.`);
+  const it=b.items.find((i):i is RosterItem=>i.type==="roster");
+  if(!it)continue;
+  const team=new Set(["예배팀","음향팀","기술팀"]);
+  it.lines=[...it.lines.filter(l=>!team.has(l.label)),...teamLines(t,true)];
+  b.aside=DIRECT_ASIDE;
+  notes.push("명단의 예배팀·음향팀·기술팀 칸을 모두 두고, 체크리스트에서 바로 적게 했습니다.");
+ }
+ return {template:t,notes};
+}
+
+/** 화면용: 큐시트를 쓰지 않는 예배는 큐시트 확인을 숨기고(진행 숫자에서도 빠짐) 명단 안내 문구를 바꾼다. 템플릿은 그대로. */
+export function directView(src:PdTemplate):PdTemplate{
+ if(!src.page1.rows.flat().some(b=>b.items.some(i=>i.type==="cueCheck"||i.type==="roster")))return src;
+ const t=clone(src);
+ for(const b of t.page1.rows.flat()){
+  b.items=b.items.filter(i=>i.type!=="cueCheck");
+  if(b.items.some(i=>i.type==="roster"))b.aside=DIRECT_ASIDE;
+ }
+ return t;
+}
+
+/** direct: 명단을 체크리스트에서 바로 적는 예배(기본: 주일 기본 네 예배가 아니면). */
+export function toFocusLayout(src:PdTemplate,{direct=!usesCueSheet(src.id)}:{direct?:boolean}={}):LayoutResult{
  const t=clone(src);const notes:string[]=[];
  const blocks=t.page1.rows.flat();
  const rosterIds=new Set(t.page2.roster.flatMap(g=>g.fields.map(f=>f.id)));
@@ -31,20 +89,13 @@ export function toFocusLayout(src:PdTemplate):LayoutResult{
  if(pb&&!pb.items.some(i=>i.type==="roster")){
   const people=pb.items.flatMap(i=>i.type==="people"?i.people:[]);
   const words=people.filter(p=>p.field&&p.field!=="r1"&&![...TECH,...SOUND].some(x=>x[1]===p.field)).map(p=>({label:p.field==="r2"?"설교":p.label,field:p.field!}));
-  const line=(rows:[string,string,number,boolean][])=>rows.filter(([,k])=>known(k)).map(([l,k,w,two])=>({label:l,field:k,...(w!==1?{w}:{}),...(two?{two}:{})}));
-  const sound=line(SOUND);const split=sound.length>1;
-  const roster:RosterItem={type:"roster",lines:[
-   {label:"말씀·위원",cols:words},
-   {label:"예배팀",cols:line(WORSHIP)},
-   ...(split?[{label:"음향팀",cols:sound}]:[]),
-   {label:"기술팀",cols:[...(split?[]:sound.map(c=>({...c,label:"음향"}))),...line(TECH)]},
-  ].filter(l=>l.cols.length)};
-  pb.items=[roster];pb.title="오늘 섬기는 명단";pb.aside=t.cue?"이름은 모두 주일예배 큐시트에서 자동으로 채워집니다":"큐시트에 없는 칸은 눌러서 적습니다";
+  const roster:RosterItem={type:"roster",lines:[{label:"말씀·위원",cols:words},...teamLines(t,direct)].filter(l=>l.cols.length)};
+  pb.items=[roster];pb.title="오늘 섬기는 명단";pb.aside=direct?DIRECT_ASIDE:t.cue?"이름은 모두 주일예배 큐시트에서 자동으로 채워집니다":"큐시트에 없는 칸은 눌러서 적습니다";
   notes.push("1쪽 섬기는 사람 표를 세 줄 명단으로 바꾸고 확인·도착·STANDBY 체크를 뺐습니다.");
  }else if(!pb)notes.push("섬기는 사람 표가 없어 명단은 바꾸지 않았습니다.");
 
  // ---------- 1쪽: 큐시트 확인(T-45 콘텐츠, 없으면 전체 상황 블록 맨 위) ----------
- if(t.cue&&!blocks.some(b=>b.items.some(i=>i.type==="cueCheck"))){
+ if(t.cue&&!direct&&!blocks.some(b=>b.items.some(i=>i.type==="cueCheck"))){
   const target=blocks.find(b=>b.label==="T-45"||/콘텐츠/.test(b.title))??blocks.find(b=>b!==pb&&/전체\s*상황/.test(b.title))??blocks.find(b=>b!==pb);
   if(target){target.items.unshift({type:"cueCheck",id:newId("q"),text:"주일예배 큐시트 확인",sub:"순서·담당자·송리스트"});notes.push(`'${target.label} ${target.title}' 블록 맨 위에 큐시트 확인을 넣었습니다.`);}
  }

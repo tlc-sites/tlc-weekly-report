@@ -545,3 +545,6 @@ main:has(.pdc), main:has(.pdc-editor) { max-width: none; }
   .pdc.is-blank .pv, .pdc.is-blank .sheet-head .meta span { color: transparent; }
 }
 @media (prefers-reduced-motion: reduce) { .pdc * { transition: none !important; } }
+
+/* 직접 적는 2열 칸(악기·싱어): 인쇄용 이름 목록은 화면에서 숨긴다(.rs-c.two .rs-n의 grid보다 뒤·같은 무게) */
+@media screen { .pdc .rs-c .rs-n.rs-print { display: none; } }

@@ -4,7 +4,7 @@ import Link from "next/link";
 import {useRouter} from "next/navigation";
 import {BASE_SERVICES,clockAt,SERVICE_COLORS,serviceColor,type Block,type FlowStep,type Item,type PdTemplate} from "@/lib/pd-checklist";
 import {allCheckIds,parseTemplate} from "@/lib/pd-template-schema";
-import {hasFocusLayout,toFocusLayout} from "@/lib/pd-focus-layout";
+import {hasFocusLayout,toDirectRoster,toFocusLayout,usesCueSheet} from "@/lib/pd-focus-layout";
 import {savePdTemplate,setPdServiceRemoved} from "./actions";
 import {PdChecklist} from "./checklist";
 
@@ -102,8 +102,10 @@ export function PdTemplateEditor({services,service,version,template,history,sund
   <p className="text-sm text-muted">저장하면 새 버전이 되고, 오늘과 앞으로의 회차에 바로 보입니다(이미 적은 체크·담당자 값은 그대로). 지난 회차는 그때 내용으로 남습니다. 시각은 <b>시작 시각 기준 분</b>(예: -30 = 30분 전)으로 적으면 자동 계산됩니다.</p>
 
   <Section title="새 양식 (명단 · 큐시트 확인 · PD 집중 구간)" hint="1쪽 섬기는 사람 표를 체크 없는 세 줄 명단(이름은 큐시트에서)으로, T-45에 큐시트 확인을, 2쪽 FLOW 가운데에 PD 집중 구간을 만듭니다. 바꾼 뒤 미리보기로 확인하고 저장하면 새 버전이 됩니다. 예전 양식은 아래 '지난 버전'에서 언제든 다시 불러올 수 있습니다.">
-   {hasFocusLayout(draft)?<p className="text-sm text-muted">이 예배는 이미 새 양식입니다.</p>
-   :<button type="button" className={btn} onClick={()=>{const r=toFocusLayout(draft);setDraft(r.template);setMsg({kind:"ok",lines:[...r.notes,"미리보기로 확인한 뒤 「저장 (새 버전)」을 눌러 주세요."]});window.scrollTo({top:0});}}>새 양식으로 바꾸기</button>}
+   {hasFocusLayout(draft)?<div className="flex flex-wrap items-center gap-2"><p className="text-sm text-muted">이 예배는 이미 새 양식입니다.</p>
+    {/* 수요·금요 등(큐시트 없음): 이미 바꾼 양식도 명단 칸을 모두 두고 바로 적게 맞춘다 */}
+    {!usesCueSheet(service)?<button type="button" className={btn} onClick={()=>{const r=toDirectRoster(draft);setDraft(r.template);setMsg({kind:"ok",lines:[...r.notes,"미리보기로 확인한 뒤 「저장 (새 버전)」을 눌러 주세요."]});window.scrollTo({top:0});}}>명단을 직접 적는 칸으로 맞추기</button>:null}</div>
+   :<button type="button" className={btn} onClick={()=>{const r=toFocusLayout(draft,{direct:!usesCueSheet(service)});setDraft(r.template);setMsg({kind:"ok",lines:[...r.notes,"미리보기로 확인한 뒤 「저장 (새 버전)」을 눌러 주세요."]});window.scrollTo({top:0});}}>새 양식으로 바꾸기</button>}
   </Section>
 
   <Section title="기본">

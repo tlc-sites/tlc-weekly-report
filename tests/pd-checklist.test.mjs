@@ -6,8 +6,8 @@ import {randomUUID} from 'node:crypto';
 import {SUPABASE_STUB} from './stub.mjs';
 import {applicableCheckIds,progress,clockAt,flowSub,visibleFlow,defaultConditions,cueTime,cueTitle,cueSongKeys,serviceColor,splitNames,serviceNameEn,keepPhrase,peopleFields} from '../src/lib/pd-checklist.ts';
 import {parseTemplate} from '../src/lib/pd-template-schema.ts';
-import {toFocusLayout,hasFocusLayout} from '../src/lib/pd-focus-layout.ts';
-import {effectiveConditions,cueBlanks,flowParts} from '../src/lib/pd-checklist.ts';
+import {toFocusLayout,hasFocusLayout,toDirectRoster,directView,usesCueSheet} from '../src/lib/pd-focus-layout.ts';
+import {effectiveConditions,cueBlanks,flowParts,BASE_SERVICES} from '../src/lib/pd-checklist.ts';
 
 async function setup(){
  const db=new PGlite();
@@ -57,7 +57,8 @@ test('PD 회차는 승인된 사용자 누구나 칸별로 저장하고 모두�
  await assert.rejects(as('admin',"update report.pd_runs set pd_name='x'"),/permission denied/);
  await assert.rejects(as('admin',"insert into report.pd_templates(service_key,version,content) values('sun1',2,'{}')"),/permission denied/);
  // 잘못된 입력
- await assert.rejects(save(as,'pd','2026-11-09',{pd:'월요일'}),/check/);
+ // DB66: 수요·금요 예배 날짜로도 저장한다(주일만 받던 제약을 풂)
+ assert.equal((await save(as,'pd','2026-11-11',{pd:'수요일'})).pd_name,'수요일');
  await assert.rejects(save(as,'pd','2026-11-08',{checks:{a1:'yes'}}),/bad checks/);
  await assert.rejects(save(as,'pd','2026-11-08',{roster:{'r1; drop':'x'}}),/bad key/);
  await assert.rejects(save(as,'pd','2026-11-08',{other:{}}),/bad patch/);
@@ -365,5 +366,44 @@ test('DB63: 큐시트 담당은 음향팀을 PA·녹음/모니터링·중계 믹
  const neu=toFocusLayout(s1).template.page1.rows.flat().flatMap(b=>b.items).find(i=>i.type==='roster').lines;
  assert.deepEqual(neu.map(l=>l.label),['말씀·위원','예배팀','음향팀','기술팀']);
  assert.equal(await latestV(as,'sun2'),v0+2);
+ }finally{await db.close();}
+});
+
+test('수요·금요(큐시트 없음): 명단 칸을 모두 두고 체크리스트에서 바로 적는다. 큐시트 확인은 없고 진행 숫자에서도 빠진다',async()=>{
+ const {db,as}=await setup();try{
+ const latest=async k=>(await db.query("select content from report.pd_templates where service_key=$1 order by version desc limit 1",[k])).rows[0].content;
+ assert.ok(usesCueSheet('sun1')&&usesCueSheet('life')&&!usesCueSheet('fri1')&&!usesCueSheet('wed1'));
+ assert.ok(BASE_SERVICES.every(usesCueSheet)&&BASE_SERVICES.length===4);
+ const rosterOf=t=>t.page1.rows.flat().flatMap(b=>b.items).find(i=>i.type==='roster');
+ const lineMap=t=>Object.fromEntries(rosterOf(t).lines.map(l=>[l.label,l.cols.map(c=>c.field).join()]));
+ // 편집 화면 복제처럼 라이프라인(큐시트 있음)을 복사한 금요예배, 큐시트 없이 만든 수요예배
+ const life=await latest('life');
+ for(const src of [{...life,id:'fri1',name:'금요예배'},(({cue,...x})=>({...x,id:'wed1',name:'수요예배'}))(life)]){
+  const {template:t,notes}=toFocusLayout(src);
+  assert.ok(parseTemplate(t).ok,src.id+JSON.stringify(parseTemplate(t).errors));
+  const m=lineMap(t);
+  assert.equal(m['예배팀'],'r1,r18,r9',src.id);assert.equal(m['음향팀'],'r10,r19,r20',src.id);assert.equal(m['기술팀'],'r11,r13,r14,r12,r15,r21',src.id);
+  assert.ok(!t.page1.rows.flat().some(b=>b.items.some(i=>i.type==='cueCheck')),src.id);
+  assert.equal(t.page1.rows.flat().find(b=>b.items.some(i=>i.type==='roster')).aside,'이름을 눌러서 바로 적습니다');
+  // 명단 칸은 모두 담당자 칸(page2.roster)에 있어 2쪽 담당자 칸엔 다시 나오지 않는다
+  const ids=new Set(t.page2.roster.flatMap(g=>g.fields.map(f=>f.id)));
+  for(const c of rosterOf(t).lines.flatMap(l=>l.cols))assert.ok(ids.has(c.field)||(src.cue&&src.cue.staff.some(s=>s.key===c.field)),c.field);
+  assert.ok(notes.length);
+ }
+ // 이미 주일처럼 바꾼 금요예배(큐시트 확인 있음, 예배팀 일부): 「명단을 직접 적는 칸으로 맞추기」
+ const old=toFocusLayout({...life,id:'fri1'},{direct:false}).template;
+ assert.ok(old.page1.rows.flat().some(b=>b.items.some(i=>i.type==='cueCheck')));
+ const fixed=toDirectRoster(old).template;assert.ok(parseTemplate(fixed).ok);
+ assert.ok(!fixed.page1.rows.flat().some(b=>b.items.some(i=>i.type==='cueCheck')));
+ assert.equal(lineMap(fixed)['말씀·위원'],lineMap(old)['말씀·위원']);assert.equal(lineMap(fixed)['예배팀'],'r1,r18,r9');
+ assert.deepEqual(toDirectRoster(fixed).template.page2.roster,fixed.page2.roster);// 다시 눌러도 칸이 늘지 않는다
+ // 화면: 큐시트 확인을 숨기고 진행 숫자에서도 뺀다(템플릿은 그대로)
+ const v=directView(old);const qid=old.page1.rows.flat().flatMap(b=>b.items).find(i=>i.type==='cueCheck').id;
+ assert.ok(applicableCheckIds(old,{}).includes(qid)&&!applicableCheckIds(v,{}).includes(qid));
+ assert.ok(old.page1.rows.flat().some(b=>b.items.some(i=>i.type==='cueCheck')));
+ // 서버는 아무 명단 키나 저장한다(금요 회차에 악기 이름)
+ await db.query('insert into report.pd_templates(service_key,version,content) values($1,1,$2)',['fri1',JSON.stringify(fixed)]);
+ const r=(await as('pd','select r.* from report.pd_run_save($1,$2,$3) r',['fri1','2026-12-04',JSON.stringify({roster:{r18:'김소은 (건반)',r21:'부산 음향'}})])).rows[0];
+ assert.equal(r.roster.r18,'김소은 (건반)');
  }finally{await db.close();}
 });

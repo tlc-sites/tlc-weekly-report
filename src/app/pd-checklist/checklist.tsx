@@ -1,11 +1,11 @@
 "use client";
-import {useCallback,useEffect,useRef,useState,useSyncExternalStore,type CSSProperties,type ReactNode} from "react";
+import {useCallback,useEffect,useMemo,useRef,useState,useSyncExternalStore,type CSSProperties,type ReactNode} from "react";
 import Link from "next/link";
 import {useRouter} from "next/navigation";
 import {createClient} from "@/lib/supabase/client";
 import {COMM_SONG,peopleCheckId,peopleFields,clockAt,keepPhrase,defaultConditions,flowSub,isOn,progress,serviceColor,cueKeys,cueBlanks,effectiveConditions,flowParts,splitPeople,type Block,type Conditions,type FlowStep,type Item,type PdRun,type PdTemplate,type RosterItem} from "@/lib/pd-checklist";
 import {NameList} from "@/components/name-list";
-import {hasFocusLayout} from "@/lib/pd-focus-layout";
+import {directView,hasFocusLayout,usesCueSheet} from "@/lib/pd-focus-layout";
 
 type Patch={pd?:string;conditions?:Conditions;checks?:Record<string,boolean>;roster?:Record<string,string>;report?:Record<string,string>};
 type Status={kind:"idle"|"saving"|"saved"|"error";at?:string};
@@ -22,10 +22,13 @@ const fmtDate=(d:string)=>{const [,m,day]=d.split("-").map(Number);return `${m}/
 const timeOf=(iso:string)=>new Date(iso).toLocaleTimeString("ko-KR",{timeZone:"Asia/Seoul",hour:"numeric",minute:"2-digit"});
 
 // preview: 편집 화면의 미리보기. 아무것도 저장하지 않고 화면에서만 눌러 본다.
-export function PdChecklist({services,service,date,defaultDate,defaultLabel="돌아오는 주일",dateNote,template:t,version,latestVersion,initialRun,canEdit=false,preview=false,readOnly=false}:{
+export function PdChecklist({services,service,date,defaultDate,defaultLabel="돌아오는 주일",dateNote,template:t0,version,latestVersion,initialRun,canEdit=false,preview=false,readOnly=false}:{
  services:{key:string;name:string;start:string}[];service:string;date:string;defaultDate:string;defaultLabel?:string;dateNote?:string;
  template:PdTemplate;version:number;latestVersion:number;initialRun:PdRun|null;canEdit?:boolean;preview?:boolean;readOnly?:boolean;
 }){
+ // 수요·금요 등 큐시트를 따로 만들지 않는 예배는 명단을 여기서 바로 적는다(큐시트 확인은 숨김).
+ const direct=!usesCueSheet(service);
+ const t=useMemo(()=>direct?directView(t0):t0,[direct,t0]);
  const router=useRouter();
  const [supabase]=useState(createClient);
  const baseConds=useCallback(()=>defaultConditions(t,date),[t,date]);
@@ -142,7 +145,7 @@ export function PdChecklist({services,service,date,defaultDate,defaultLabel="돌
     </th>)}</tr></thead>
     <tbody>{it.inline?<tr className="pp-inline"><td><span className="sr-only">단계</span></td>{it.people.map(p=><td key={p.key}>{it.steps.map(s=>ck(peopleCheckId(p.key,s.key),s.label,{label:`${p.label} ${s.label}`}))}</td>)}</tr>
      :it.steps.map(s=><tr key={s.key}><td>{s.label}</td>{it.people.map(p=><td key={p.key}>{ck(peopleCheckId(p.key,s.key),null,{label:`${p.label} ${s.label}`})}</td>)}</tr>)}</tbody></table></div>;
-   case "roster":return <RosterLines key={i} it={it} roster={roster} editable={k=>!inCue.has(k)} onChange={setRosterField} onBlur={rosterBlur}/>;
+   case "roster":return <RosterLines key={i} it={it} roster={roster} editable={k=>direct||!inCue.has(k)} onChange={setRosterField} onBlur={rosterBlur}/>;
    case "cueCheck":{
     const blanks=cueBlanks(t,roster,pd,eff);
     return <div key={i} className="cuechk">
@@ -243,7 +246,7 @@ export function PdChecklist({services,service,date,defaultDate,defaultLabel="돌
      {t.page2.during.items.length?simple(t.page2.during.title,"NOW → NEXT",items(t.page2.during.items)):null}
      {simple(t.page2.after.title,"",items(t.page2.after.items))}
     </div>
-    {songs?simple(songs.group,"큐시트와 같은 값",<div className="pd-songs">{songFields.map(f=><div key={f.id} className={"song-row"+(f.id===COMM_SONG.id?" opt":"")}>
+    {songs?simple(songs.group,direct?"":"큐시트와 같은 값",<div className="pd-songs">{songFields.map(f=><div key={f.id} className={"song-row"+(f.id===COMM_SONG.id?" opt":"")}>
      <label htmlFor={"pd-r-"+f.id} className="k">{f.label}</label>
      <input id={"pd-r-"+f.id} type="text" maxLength={1000} autoComplete="off" value={roster[f.id]??""} onChange={e=>setRosterField(f.id,e.target.value)} onBlur={()=>flush("roster:"+f.id)}/>
      <div className="pv">{keepPhrase(roster[f.id]??"")}</div>
