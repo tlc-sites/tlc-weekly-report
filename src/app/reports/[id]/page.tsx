@@ -40,6 +40,7 @@ import { changeMeetingDate, deleteDraft, saveReport } from "./actions";
 import { PrivateSharing } from "./sharing";
 import { Comments, ReviewActions, ReviewPanel } from "./review";
 import { CampusForm } from "./campus-form";
+import { BusanHandover } from "./handover-section";
 import { EducationForm, type RosterMember } from "./education-form";
 import type { Issue, Messages } from "./form-parts";
 import { OtherForm, WorshipForm } from "./worship-form";
@@ -360,6 +361,7 @@ async function ReportContent({ params, searchParams }: PageProps<"/reports/[id]"
       {report.status!=="draft" && isSenior(profile)?<AutoTranslation kind="report" id={id} source={reportSummaryLines({details:report.details} as Parameters<typeof reportSummaryLines>[0]).join("\n")} senior/>:null}
       {draftResult?.data?<p role="status" className="mb-3 text-sm text-accent">이전에 저장된 작성 내용을 불러왔습니다.</p>:null}
       <AutosaveContext version={draftVersion} enabled={report.status==="draft" && isAuthor}>{body}</AutosaveContext>
+      {group.type === "campus" && report.status !== "draft" && !editMode ? <Suspense fallback={null}><BusanHandover reportId={id} details={report.details as Parameters<typeof BusanHandover>[0]["details"]} myId={profile.id} /></Suspense> : null}
 
       {/* 본문 아래: 받은 글 → 확인 → 수정·사진·공유·날짜 수정 */}
       {messagesToMe.map((m) => (

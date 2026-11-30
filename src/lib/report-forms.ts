@@ -37,9 +37,18 @@ export const CAMPUS_TEXTS = [
 
 // 기존 사역 소식의 저장 키를 보존하면서 부서별 입력·열람에 함께 배치한다.
 export const CAMPUS_TEXT_SECTION = { youth:"school", young_adults:"young_adults", adults:"adults", visitors:"newcomers", direction:null, facilities:null, served:null, others:null } as const;
-export function campusSectionRows(details: {sections?:Record<string,string>;texts?:Partial<Record<keyof typeof CAMPUS_TEXT_SECTION,string>>}): [string,string][] {
-  const sections: [string,string][] = CAMPUS_SECTIONS.map(([key,label])=>[label,[details.sections?.[key]??"",...CAMPUS_TEXTS.filter(([name])=>CAMPUS_TEXT_SECTION[name]===key).map(([name,title])=>details.texts?.[name]?.trim()?title+": "+details.texts[name]:"")].filter(Boolean).join("\n\n")]);
-  return [["교회 전체적인 사역 중점 사항 및 방향",details.texts?.direction??""],...sections,...CAMPUS_TEXTS.filter(([key])=>["facilities","served","others"].includes(key)).map(([key,label]):[string,string]=>[label,details.texts?.[key]??""])];
+type CampusTextDetails = {sections?:Record<string,string>;texts?:Partial<Record<keyof typeof CAMPUS_TEXT_SECTION,string>>};
+export function campusSectionRows(details: CampusTextDetails): [string,string][] {
+  return campusKeyedRows(details).map(([,label,value])=>[label,value]);
+}
+// 숙지 표시는 줄 단위로 붙인다(빈 줄은 뺀다)
+export function handoverLines(text: string): string[] {
+  return text.split("\n").map((l)=>l.trim()).filter(Boolean);
+}
+// [칸 키, 이름, 내용]. 칸 키는 '다음 교역자 숙지' 표시(DB busan_section_ok)와 같다.
+export function campusKeyedRows(details: CampusTextDetails): [string,string,string][] {
+  const sections: [string,string,string][] = CAMPUS_SECTIONS.map(([key,label])=>[key,label,[details.sections?.[key]??"",...CAMPUS_TEXTS.filter(([name])=>CAMPUS_TEXT_SECTION[name]===key).map(([name,title])=>details.texts?.[name]?.trim()?title+": "+details.texts[name]:"")].filter(Boolean).join("\n\n")]);
+  return [["direction","교회 전체적인 사역 중점 사항 및 방향",details.texts?.direction??""],...sections,...CAMPUS_TEXTS.filter(([key])=>["facilities","served","others"].includes(key)).map(([key,label]):[string,string,string]=>[key,label,details.texts?.[key]??""])];
 }
 
 const text = (max: number) => z.string().trim().max(max);

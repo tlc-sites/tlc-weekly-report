@@ -1,4 +1,5 @@
 import { ReportStatusBadge } from "@/components/report-status";
+import { BusanHandoverList } from "./busan-handover-list";
 import {CampusDepartureField} from "@/components/campus-departure-field";
 import {groupDisplayName,meetingDisplayName} from "@/lib/group-display";
 import { getReportIdentity } from "@/lib/report-identity";
@@ -167,6 +168,7 @@ async function GroupContent({ params, searchParams }: PageProps<"/groups/[id]">)
         {isCurrentWeek ? <span className="w-[5.5rem]" aria-hidden /> : <Link href={`/groups/${id}?week=${addDays(week, 7)}${view === "team" ? "&tab=team" : ""}`} className={smallButtonClass}>다음 주 →</Link>}
       </nav>
       {!isCurrentWeek ? <PastWeekNotice week={week} href={`/groups/${id}`}/> : null}
+      {group.type === "campus" ? <Suspense fallback={null}><BusanHandoverList /></Suspense> : null}
 
       {canCreateReport ? (
         <>
