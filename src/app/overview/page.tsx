@@ -7,7 +7,8 @@ import { canManage, isClergy, requireActive } from "@/lib/auth";
 import { loadAdminSubmissions } from "@/lib/admin-submissions";
 import { NAV_CATEGORY_LABEL, groupCategory, listGroupsOrdered, type Group } from "@/lib/groups";
 import { INCIDENT_STATUS } from "@/lib/incidents";
-import { formatWeek, reportWeek, todayKST } from "@/lib/week";
+import { addDays, formatDate, formatWeek, reportWeek, todayKST } from "@/lib/week";
+import { StackColumns, TrendLine } from "@/components/trend-charts";
 import { StackBar, type Seg } from "@/components/stack-bar";
 
 export default function OverviewPage(props: PageProps<"/overview">) {
@@ -21,13 +22,15 @@ async function Content({ searchParams }: PageProps<"/overview">) {
   if (!isClergy(profile) && !canManage(profile)) redirect("/");
   const week = reportWeek((await searchParams).week, todayKST());
   const admin = canManage(profile);
-  const [groups, adminStatus, weekReports, weekStatus, incidents, marked] = await Promise.all([
+  const [groups, adminStatus, weekReports, weekStatus, incidents, marked, recent] = await Promise.all([
     listGroupsOrdered(supabase),
     admin ? loadAdminSubmissions(supabase, week) : Promise.resolve(null),
     admin ? Promise.resolve(null) : supabase.from("reports").select("group_id,status").eq("week", week),
     admin ? Promise.resolve(null) : supabase.from("week_status").select("group_id").eq("week", week).eq("no_meeting", true),
     supabase.from("worship_incidents").select("status").limit(2000),
     supabase.from("reports").select("status:details->>attention_status").neq("status", "draft").contains("details", { needs_attention: true }).limit(2000),
+    // 2차: 최근 6주(이번 주 포함) 제출 보고 — 출석 숫자와 진행 결과만
+    supabase.from("reports").select("group_id, week, attend_snapshot, enrolled_snapshot, result:details->>result").in("week", Array.from({ length: 6 }, (_, i) => addDays(week, -7 * (5 - i)))).neq("status", "draft").limit(5000),
   ]);
   const reports = adminStatus?.reports ?? ((weekReports?.data ?? []) as { group_id: string; status: string }[]);
   const noMeeting = adminStatus?.no_meeting ?? (weekStatus?.data ?? []).map((s) => s.group_id as string);
@@ -54,6 +57,22 @@ async function Content({ searchParams }: PageProps<"/overview">) {
     { key: "temporary", label: INCIDENT_STATUS.temporary, value: states.filter((s) => s === "temporary").length, color: "var(--st-draft-dot)" },
     { key: "resolved", label: INCIDENT_STATUS.resolved, value: states.filter((s) => s === "resolved").length, color: "var(--st-done-dot)" },
   ];
+
+  // 2차: 최근 6주. 출석은 회의 자료와 같은 기준(부서마다 그 주 출석이 가장 많은 보고) 합계, 이슈는 주간 요약과 같은 기준(진행 결과 사고·경미한 문제)
+  const weeks = Array.from({ length: 6 }, (_, i) => addDays(week, -7 * (5 - i)));
+  type Recent = { group_id: string; week: string; attend_snapshot: number | null; enrolled_snapshot: number | null; result: string | null };
+  const recentRows = (recent.data ?? []) as Recent[];
+  const education = groups.filter((g) => g.type === "education" && g.childCount === 0).map((g) => g.id);
+  const attendance = weeks.map((w) => {
+    let attend = 0, enrolled = 0, parts = 0;
+    for (const gid of education) {
+      const best = recentRows.filter((r) => r.week === w && r.group_id === gid && r.attend_snapshot !== null).sort((a, b) => (b.attend_snapshot ?? 0) - (a.attend_snapshot ?? 0))[0];
+      if (best) { attend += best.attend_snapshot ?? 0; enrolled += best.enrolled_snapshot ?? 0; parts += 1; }
+    }
+    return { week: w, attend: parts ? attend : null, enrolled, parts };
+  });
+  const issues = weeks.map((w) => ({ week: w, incident: recentRows.filter((r) => r.week === w && r.result === "incident").length, minor: recentRows.filter((r) => r.week === w && r.result === "minor").length }));
+  const short = (w: string) => formatDate(w).replace(/\(.\)$/, "");
 
   return (
     <>
@@ -91,6 +110,26 @@ async function Content({ searchParams }: PageProps<"/overview">) {
           </div>
           <p className="mb-4 text-[15px] text-muted">사역 보고에서 표시한 것과 팀 이슈를 함께 셉니다(주차와 관계없이 지금 상태).</p>
           {incidents.error || marked.error ? <p role="alert" className="text-danger">확인·조치를 불러오지 못했습니다.</p> : <StackBar segs={issueSegs} label="확인·조치 현황" />}
+        </Card>
+        <Card>
+          <h2 className="desk-title mb-1">교회학교 출석 추이</h2>
+          <p className="mb-4 text-[15px] text-muted">최근 6주 · 부서마다 그 주 출석이 가장 많은 모임을 더한 학생 수(회의 자료와 같은 기준)</p>
+          {recent.error ? <p role="alert" className="text-danger">출석을 불러오지 못했습니다.</p> : <>
+            <TrendLine label="교회학교 출석 추이" unit="명" points={attendance.map((a) => ({ label: short(a.week), value: a.attend, note: a.attend !== null ? `재적 ${a.enrolled}명 · ${a.parts}개 부서` : undefined }))} />
+            <details className="mt-3"><summary className="flex min-h-11 cursor-pointer items-center text-[15px] font-semibold text-accent">표로 보기</summary>
+              <table className="desk-table"><thead><tr><th>주차</th><th>출석</th><th>재적</th><th>부서 수</th></tr></thead><tbody>{attendance.map((a) => <tr key={a.week}><td>{formatWeek(a.week)}</td><td className="tabular-nums">{a.attend ?? "—"}</td><td className="tabular-nums">{a.attend !== null ? a.enrolled : "—"}</td><td className="tabular-nums">{a.parts}</td></tr>)}</tbody></table>
+            </details>
+          </>}
+        </Card>
+        <Card>
+          <h2 className="desk-title mb-1">주별 이슈 보고</h2>
+          <p className="mb-4 text-[15px] text-muted">최근 6주 · 진행 결과를 「사고」나 「경미한 문제」로 낸 보고 수(주간 요약과 같은 기준)</p>
+          {recent.error ? <p role="alert" className="text-danger">보고를 불러오지 못했습니다.</p> : <>
+            <StackColumns label="주별 이슈 보고" cols={issues.map((i) => ({ label: short(i.week), parts: [{ key: "incident", value: i.incident }, { key: "minor", value: i.minor }] }))} series={[{ key: "incident", label: "사고", color: "var(--danger)" }, { key: "minor", label: "경미한 문제", color: "var(--st-draft-dot)" }]} />
+            <details className="mt-3"><summary className="flex min-h-11 cursor-pointer items-center text-[15px] font-semibold text-accent">표로 보기</summary>
+              <table className="desk-table"><thead><tr><th>주차</th><th>사고</th><th>경미한 문제</th></tr></thead><tbody>{issues.map((i) => <tr key={i.week}><td>{formatWeek(i.week)}</td><td className="tabular-nums">{i.incident}</td><td className="tabular-nums">{i.minor}</td></tr>)}</tbody></table>
+            </details>
+          </>}
         </Card>
       </div>
     </>
