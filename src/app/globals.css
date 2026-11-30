@@ -655,3 +655,36 @@ input[type="date"], input[type="time"], select, textarea { min-width: 0; max-wid
 .write-submit-bar > button { display: flex; width: 100%; max-width: 40rem; margin: 0 auto; }
 .write-page { padding-bottom: 5.5rem; }
 @media (min-width: 900px) { body:has(.app-sidebar) .write-submit-bar { left: var(--sidebar-w); } }
+
+/* 2026-11 개편 3단계: 보고서 쓰기 — 필수만 펼침, 「더 적을 것 (선택)」 줄, 제출 막대 맨 아래 고정 */
+.step-band-link { display: inline-flex; min-height: 44px; align-items: center; font-size: 15px; font-weight: 600; color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.opt-group { margin: 1.5rem 0 0; }
+.opt-group.opt-continue { margin-top: .75rem; }
+.opt-label { margin-bottom: .5rem; font-size: 15px; font-weight: 600; color: var(--label); }
+.opt-card { overflow: hidden; border: 1px solid var(--border); border-radius: 1rem; background: var(--surface); }
+.opt-row + .opt-row { border-top: 1px solid var(--border); }
+.opt-row > summary { display: flex; min-height: 64px; align-items: center; gap: .875rem; padding: .75rem 1rem; list-style: none; }
+.opt-row > summary::-webkit-details-marker { display: none; }
+.opt-icon { flex: none; color: var(--muted); }
+.opt-title { display: block; font-weight: 600; }
+.opt-sub { display: block; font-size: 15px; color: var(--muted); }
+.opt-count { flex: none; font-size: 15px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.opt-chevron { flex: none; color: var(--muted); transition: transform 150ms; }
+.opt-row[open] > summary .opt-chevron { transform: rotate(90deg); }
+.opt-body { display: flex; flex-direction: column; gap: .75rem; padding: 0 1rem 1rem; }
+/* 줄 안에 들어간 기존 묶음(알림 고르기 등)의 카드 테두리는 겹치지 않게 */
+.opt-body section { margin-bottom: 0; }
+/* 진행 결과: 빠른 쓰기와 고르기 */
+.quick-normal { display: flex; width: 100%; min-height: 52px; align-items: center; gap: .625rem; padding: .5rem 1rem; border: 1px dashed color-mix(in srgb, var(--accent) 45%, transparent); border-radius: .875rem; background: var(--accent-soft); color: var(--accent); font-size: 16px; font-weight: 600; text-align: left; }
+.result-choice.on { border-color: var(--accent); background: var(--accent); color: var(--accent-foreground); font-weight: 600; }
+/* 제출 막대: 하단 탭 바로 위에 고정(PC는 화면 맨 아래), 위에 자동저장 상태 한 줄 */
+.report-submit-bar { position: fixed; left: 0; right: 0; z-index: 30; padding: .5rem 1rem .75rem; border-top: 1px solid var(--border); background: color-mix(in srgb, var(--surface) 96%, transparent); backdrop-filter: blur(8px); }
+.report-submit-buttons { display: flex; gap: .5rem; max-width: 40rem; margin: 0 auto; }
+.report-save-status { max-width: 40rem; margin: 0 auto .375rem; text-align: center; font-size: 15px; line-height: 1.45; }
+body:has(.report-submit-bar) main { padding-bottom: calc(var(--bottom-nav-height) + 9rem); }
+@media (min-width: 900px) { body:has(.app-sidebar) .report-submit-bar { left: var(--sidebar-w); } }
+@media print { .report-submit-bar { display: none; } }
+.report-save-info { max-width: 40rem; margin: 0 auto .375rem; }
+.report-save-info > div:first-child { justify-content: center; flex-wrap: nowrap; }
+.report-save-info .report-save-status { margin: 0; }
+.report-save-info .info-box { max-height: 40vh; overflow-y: auto; text-align: left; }

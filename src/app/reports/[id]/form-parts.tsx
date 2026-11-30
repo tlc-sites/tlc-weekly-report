@@ -10,6 +10,7 @@ import {useAutosaveContext} from "./autosave-context";
 import {autosaveReport} from "./autosave-actions";
 import {InfoTip} from "@/components/info-tip";
 import {HELP} from "@/lib/help-text";
+import {OptionalGroup,OptionalRow} from "@/components/optional-rows";
 
 export type Messages = { pastor: string; pastor_wife: string };
 export type Request = { category: (typeof REQUEST_CATEGORIES)[number]; content: string };
@@ -154,26 +155,31 @@ export function ReportForm({
           {error}
         </p>
       ) : null}
-      <InfoTip className="mt-3" title={<span className="text-sm font-semibold">{sync.enabled?"자동저장 · 제출":"임시저장 · 제출"}</span>} guide={HELP.save.guide}>{HELP.save.body}</InfoTip>
-      {sync.enabled?<p role="status" aria-live="polite" className={`my-3 text-[15px] ${conflict||failed===serialized?"text-danger":"text-muted"}`}>{conflict?"다른 기기에서 보고서가 변경되었거나 제출되었습니다. 지금 쓴 내용을 메모장 등에 복사해 두고 보고서를 다시 열어 주세요.":saving?"저장 중…":failed===serialized?"저장하지 못했습니다. 쓴 내용은 화면에 그대로 있습니다. 인터넷 연결을 확인해 주세요.":savedPayload!==serialized?"쓰는 중…":savedTime?"자동저장됨 · "+savedTime+" · 다른 기기에서 이어 쓸 수 있습니다.":"쓰는 내용은 자동으로 저장됩니다."}{failed===serialized&&!conflict?<button type="button" onClick={()=>setFailed(null)} className="ml-2 inline-flex min-h-11 items-center font-semibold text-accent underline">다시 저장</button>:null}</p>:null}
-      {queued?<p role="status" className="mb-3 text-[15px] text-accent">저장을 마치고 바로 제출합니다.</p>:null}
       {error?<FailureDialog key={errorKey} message={error}/>:null}
-      <SubmitBar showDraft={!sync.enabled} />
+      <SubmitBar showDraft={!sync.enabled} status={<InfoTip className="report-save-info" guide={HELP.save.guide} title={<>
+      {sync.enabled?<p role="status" aria-live="polite" className={`report-save-status ${conflict||failed===serialized?"text-danger":"text-muted"}`}>{conflict?"다른 기기에서 보고서가 변경되었거나 제출되었습니다. 지금 쓴 내용을 메모장 등에 복사해 두고 보고서를 다시 열어 주세요.":saving?"저장 중…":failed===serialized?"저장하지 못했습니다. 쓴 내용은 화면에 그대로 있습니다. 인터넷 연결을 확인해 주세요.":savedPayload!==serialized?"쓰는 중…":savedTime?"자동 저장됨 · "+savedTime:"쓰는 내용은 자동으로 저장됩니다."}{failed===serialized&&!conflict?<button type="button" onClick={()=>setFailed(null)} className="ml-2 inline-flex min-h-11 items-center font-semibold text-accent underline">다시 저장</button>:null}</p>:null}
+      {!sync.enabled?<p className="report-save-status text-muted">고친 내용은 「임시저장」이나 「제출하기」를 눌러야 저장됩니다.</p>:null}
+      {queued?<p role="status" className="report-save-status text-accent">저장을 마치고 바로 제출합니다.</p>:null}
+      </>}>{HELP.save.body}</InfoTip>} />
     </form></FieldErrors>
   );
 }
 
 // 내 작성 중 보고는 자동저장되므로 「제출」만 둔다. 제출한 보고를 고치거나 다른 사람 보고를 고칠 때는 자동저장이 없어 「임시저장」을 그대로 둔다.
-function SubmitBar({ showDraft }: { showDraft: boolean }) {
+// 화면 맨 아래에 고정(하단 탭 바로 위). 자동저장 상태를 버튼 위 한 줄로 보인다.
+function SubmitBar({ showDraft, status }: { showDraft: boolean; status?: ReactNode }) {
   const { pending } = useFormStatus();
   return (
-    <div className="report-submit-bar sticky -mx-4 flex gap-2 border-t border-border bg-background/95 px-4 py-3 backdrop-blur">
+    <div className="report-submit-bar">
+      {status}
+      <div className="report-submit-buttons">
       {showDraft ? <button type="submit" name="intent" value="draft" disabled={pending} className={`${secondaryButtonClass} flex-1`}>
         임시저장
       </button> : null}
       <button type="submit" name="intent" value="submit" disabled={pending} className={`${buttonClass} flex-1`}>
-        {pending ? "저장 중…" : "제출"}
+        {pending ? "저장 중…" : "제출하기"}
       </button>
+      </div>
     </div>
   );
 }
@@ -272,9 +278,11 @@ export function IssuesEditor({
   );
 }
 
-export function MessagesEditor({ value, onChange }: { value: Messages; onChange: (v: Messages) => void }) {
-  return (
-    <Section title="담임 목사님·담임 사모님께 드리는 글 (선택)" info={HELP.privateNote} hint="작성자와 담임 목사님·담임 사모님, 담당 교역자가 볼 수 있습니다. 두 분이 다른 교역자에게 추가 공개할 수 있습니다.">
+// 담임 목사님·사모님께 드리는 글(선택): 「더 적을 것」의 접힌 줄로 둔다. asRow면 다른 선택 항목과 같은 묶음 안에 줄만 넣는다.
+export function MessagesEditor({ value, onChange, asRow = false }: { value: Messages; onChange: (v: Messages) => void; asRow?: boolean }) {
+  const row = (
+    <OptionalRow icon="lock" title="목사님·사모님께 드리는 글" sub="작성자와 두 분, 담당 교역자만 봅니다" open={Boolean(value.pastor.trim() || value.pastor_wife.trim())}>
+      <InfoTip title={<span className="text-[15px] text-muted">두 분이 다른 교역자에게 추가로 보여 주실 수 있습니다.</span>} guide={HELP.privateNote.guide}>{HELP.privateNote.body}</InfoTip>
       <TextArea
         label="담임 목사님께"
         value={value.pastor}
@@ -287,6 +295,7 @@ export function MessagesEditor({ value, onChange }: { value: Messages; onChange:
         onChange={(v) => onChange({ ...value, pastor_wife: v })}
         placeholder="담임 사모님께 직접 전하고 싶은 내용"
       />
-    </Section>
+    </OptionalRow>
   );
+  return asRow ? row : <OptionalGroup>{row}</OptionalGroup>;
 }

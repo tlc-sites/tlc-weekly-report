@@ -35,7 +35,9 @@ import {
   type ReportStatus,
   type WorshipPayload,
 } from "@/lib/report-forms";
-import { formatDate, formatDateTime, weekOf, todayKST } from "@/lib/week";
+import { addDays, formatDate, formatDateTime, weekOf, todayKST } from "@/lib/week";
+import { StepBand } from "@/components/step-band";
+import { OptionalGroup, OptionalRow } from "@/components/optional-rows";
 import { changeMeetingDate, deleteDraft, saveReport } from "./actions";
 import { PrivateSharing } from "./sharing";
 import { Comments, ReviewActions, ReviewPanel } from "./review";
@@ -139,6 +141,7 @@ async function ReportContent({ params, searchParams }: PageProps<"/reports/[id]"
   for (const m of messagesRes.data ?? []) messages[m.recipient as keyof Messages] = m.body;
   const messagesToMe = isAuthor ? [] : (messagesRes.data ?? []);
   const identity = getReportIdentity(report.details, report.author?.real_name);
+  const stepMode = editMode && isAuthor;
   const title = meetingDisplayName(report.service?.name ?? report.meeting?.name ?? report.meeting_label ?? "보고");
   const message = pickMessage(MESSAGES, error);
   const d = report.details;
@@ -311,6 +314,7 @@ async function ReportContent({ params, searchParams }: PageProps<"/reports/[id]"
   return (
     <>
       {/* PC에서는 제목줄을 위에 고정하고 확인·수정 버튼을 오른쪽에 둔다. 휴대폰은 기존 배치 그대로. */}
+      {stepMode ? <StepBand backHref={report.status === "draft" ? `/write?week=${weekOf(report.meeting_date)}` : `/reports/${id}`} backLabel={report.status === "draft" ? "보고 쓰기" : "열람 화면"} title={`${groupDisplayName(group.name)} · ${title}`} step={2} stepLabel="내용 쓰고 제출" aside={`전달 ${formatDate(addDays(weekOf(report.meeting_date), 5))} 오후 5시`} action={report.status !== "draft" ? <Link href={`/reports/${id}`} className="step-band-link">열람 화면으로</Link> : undefined} /> : <>
       <div className="report-head">
       <div className="report-mobile-only"><BackLink href={`/groups/${report.group_id}?week=${weekOf(report.meeting_date)}`}>{groupDisplayName(group.name)}</BackLink></div>
       <p className="report-crumb"><Link href={`/groups/${report.group_id}?week=${weekOf(report.meeting_date)}`}># {groupDisplayName(group.name)}</Link><span aria-hidden="true"> › </span><span>{title}</span></p>
@@ -330,6 +334,7 @@ async function ReportContent({ params, searchParams }: PageProps<"/reports/[id]"
       </div>
       </div>
       </div>
+      </>}
 
       {mentionedNames.length||notify||notifiedMinisterNames.length?<div className="report-chips">{mentionedNames.map(n=><span key={"m"+n} className="report-chip"># {n} 함께 보기</span>)}{notify==="leadership"?<span className="report-chip">알림 · 리더십 전체</span>:notify==="clergy"?<span className="report-chip">알림 · 교역자 전체</span>:null}{notifiedMinisterNames.map(n=><span key={"n"+n} className="report-chip">알림 · {n}</span>)}</div>:null}
       {mentionedNames.length?<p className="report-mobile-only mb-2 text-sm text-accent">함께 보는 부서: {mentionedNames.join(", ")}</p>:null}
@@ -377,8 +382,17 @@ async function ReportContent({ params, searchParams }: PageProps<"/reports/[id]"
       ) : null}
       {isAuthor&&canEdit&&report.status!=="draft"?<Link href={editMode?`/reports/${id}`:`/reports/${id}?edit=1`} className="report-mobile-only mb-4 inline-flex min-h-11 items-center justify-center rounded-xl border border-border px-4 text-sm font-semibold text-accent">{editMode?"열람 화면으로 · 코멘트 보기":"보고서 수정"}</Link>:null}
       {group.type === "worship" && !editMode && (incidentResult?.error || incidentResult?.data?.length) ? <TeamIssues canWrite={false} items={(incidentResult?.data ?? []) as Incident[]} groups={teamGroups} error={Boolean(incidentResult?.error)} context={{report_id:id,group_id:group.id,occurred_on:report.meeting_date,service_id:report.service_type_id ?? "",service_name:serviceName}} today={todayKST()}/> : null}
+      {/* 보고서 쓰기(내 보고): 사진·예배위원 명단은 「더 적을 것」 줄로 접어 둔다. 예배위원 보고의 담당자 칸은 그대로 펼친다. */}
+      {stepMode ? <>
+        {group.name === "예배위원" ? <SharedWorshipStaff serviceId={report.service_type_id} date={report.meeting_date} staffReport={group.name==="예배위원"?{reportId:id,editable:isClergy(profile)&&report.meeting_date<=todayKST()}:undefined} status={typeof staffStatus==="string"?staffStatus:undefined}/> : null}
+        <OptionalGroup label={null} className="opt-continue">
+          <OptionalRow icon="camera" title="사진" count={`${images.length} / 5`} open={images.length > 0}><ReportImages bare reportId={id} images={images} canEdit={canEdit} /></OptionalRow>
+          {report.service_type_id && group.name !== "예배위원" ? <OptionalRow icon="users" title="예배위원 명단" sub="안내 · 헌금 · 말씀봉독"><SharedWorshipStaff bare serviceId={report.service_type_id} date={report.meeting_date} /></OptionalRow> : null}
+        </OptionalGroup>
+      </> : <>
       <SharedWorshipStaff serviceId={report.service_type_id} date={report.meeting_date} staffReport={group.name==="예배위원"?{reportId:id,editable:isClergy(profile)&&report.meeting_date<=todayKST()}:undefined} status={typeof staffStatus==="string"?staffStatus:undefined}/>
       <ReportImages reportId={id} images={images} canEdit={canEdit} />
+      </>}
       <PrivateSharing reportId={id}/>
       {report.status !== "draft" && !editMode ? <ReportTeamTags reportId={id} groups={mentionGroups} /> : null}
       {canEdit && !(group.type === "campus" && report.meeting_label === "부산 방문") ? (

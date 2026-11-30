@@ -22,7 +22,8 @@ async function shrink(file:File){
  throw new Error("too large");
 }
 
-export function ReportImages({reportId,images,canEdit}:{reportId:string;images:{id:string;url:string|null;caption:string}[];canEdit:boolean}){
+// bare: 보고서 쓰기 「더 적을 것」 줄 안에 넣을 때는 카드·제목 없이 내용만
+export function ReportImages({reportId,images,canEdit,bare=false}:{reportId:string;images:{id:string;url:string|null;caption:string}[];canEdit:boolean;bare?:boolean}){
  const [caption,setCaption]=useState("");
  const [busy,setBusy]=useState(false);
  const [message,setMessage]=useState("");
@@ -41,7 +42,8 @@ export function ReportImages({reportId,images,canEdit}:{reportId:string;images:{
   finally{setBusy(false);}
  }
  async function remove(id:string){setBusy(true);setMessage("");const result=await removeReportImage(id);if(!result.ok)setMessage(result.message);setBusy(false);}
- return <Card className="mb-4"><h2 className="font-semibold">사진 {images.length?`${images.length}장`:""}</h2>
+ const Box=bare?"div":Card;
+ return <Box className={bare?"":"mb-4"}>{bare?null:<h2 className="font-semibold">사진 {images.length?`${images.length}장`:""}</h2>}
   {canEdit?<p className="mt-1 text-xs text-muted">현장 상황을 사진으로 함께 보여 주세요. 보고서를 볼 수 있는 분만 볼 수 있으며, {MAX_REPORT_IMAGES}장까지 올릴 수 있습니다.</p>:null}
   {images.length?<ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">{images.map(image=><li key={image.id} className="flex flex-col gap-1">
    {image.url?<a href={image.url} target="_blank" rel="noreferrer">
@@ -55,5 +57,5 @@ export function ReportImages({reportId,images,canEdit}:{reportId:string;images:{
    <label className={`${smallButtonClass} cursor-pointer text-center ${busy?"opacity-60":""}`}>{busy?"사진 올리는 중…":"사진 추가"}<input type="file" accept="image/*" className="sr-only" disabled={busy} onChange={e=>{const file=e.target.files?.[0];e.target.value="";if(file)void upload(file);}}/></label>
   </div>:null}
   {message?<p role="alert" className="mt-2 text-sm text-danger">{message}</p>:null}
- </Card>;
+ </Box>;
 }
