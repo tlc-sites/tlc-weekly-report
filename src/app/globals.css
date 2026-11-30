@@ -610,3 +610,48 @@ input[type="date"], input[type="time"], select, textarea { min-width: 0; max-wid
   body:has(.app-sidebar) .home-hero { box-shadow: none; border: 1px solid var(--border) !important; }
 }
 @media print { .home-band { margin: 0; padding: 0; background: none; color: inherit; } .home-band .page-title h1 { color: inherit; } .home-lift { margin-top: 0; } }
+
+/* 2026-11 개편 2단계: 보고 쓰기 두 단계 띠(1/2 고르기, 2/2 쓰기). 휴대폰은 머리말과 이어지는 버건디 띠, PC는 평소 제목줄. */
+.step-band { margin: -1.5rem -1rem 1rem; padding: .5rem 1rem 1rem; background: var(--brand); color: var(--brand-fg); }
+.step-band-row { display: grid; grid-template-columns: minmax(44px, auto) 1fr minmax(44px, auto); align-items: center; gap: .5rem; }
+.step-band-back { display: inline-flex; min-height: 44px; min-width: 44px; align-items: center; gap: .25rem; color: inherit; }
+.step-band-back-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.step-band-title { margin: 0; text-align: center; font-family: var(--font-sans); font-size: 18px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.35; color: var(--brand-fg); overflow-wrap: anywhere; }
+.step-band-action { display: flex; justify-content: flex-end; }
+.step-band-meta { margin-top: .5rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem .75rem; font-size: 15px; font-weight: 600; }
+.step-band-aside { font-weight: 500; color: color-mix(in srgb, var(--brand-fg) 72%, transparent); }
+.step-band-bar { margin-top: .5rem; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.step-band-bar span { height: 4px; border-radius: 4px; background: color-mix(in srgb, var(--brand-fg) 28%, transparent); }
+.step-band-bar span.on { background: var(--brand-fg); }
+@media (min-width: 640px) { .step-band { margin: -1.75rem -1.25rem 1.25rem; padding-left: 1.25rem; padding-right: 1.25rem; } }
+@media (min-width: 900px) {
+  body:has(.app-sidebar) .step-band { margin: 0 0 1.25rem; padding: 0; background: none; color: inherit; }
+  body:has(.app-sidebar) .step-band-row { grid-template-columns: auto 1fr auto; }
+  body:has(.app-sidebar) .step-band-back { color: var(--accent); font-weight: 600; font-size: 15px; }
+  body:has(.app-sidebar) .step-band-back-text { position: static; width: auto; height: auto; clip: auto; }
+  body:has(.app-sidebar) .step-band-title { text-align: left; font-family: var(--font-display); font-size: 26px; color: var(--foreground); }
+  body:has(.app-sidebar) .step-band-meta { color: var(--muted); }
+  body:has(.app-sidebar) .step-band-aside { color: var(--muted); }
+  body:has(.app-sidebar) .step-band-bar span { background: var(--border); }
+  body:has(.app-sidebar) .step-band-bar span.on { background: var(--accent); }
+}
+@media print { .step-band { margin: 0; padding: 0; background: none; color: inherit; } .step-band-bar { display: none; } }
+
+/* 보고 쓰기 고르기 화면 */
+.write-question { font-family: var(--font-display); font-size: 22px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.4; }
+.write-parts > li + li { border-top: 1px solid var(--border); }
+.write-part { display: flex; min-height: 64px; align-items: center; gap: .875rem; padding: .75rem 1rem; }
+.write-part:hover { background: color-mix(in srgb, var(--accent) 4%, transparent); }
+.write-radio { flex: none; width: 24px; height: 24px; border-radius: 50%; border: 2px solid #c9ccd3; background: var(--surface); }
+.write-radio.on { border: 7px solid var(--accent); }
+.write-form fieldset legend { font-size: 15px; font-weight: 600; color: var(--label); }
+/* 예배·모임 고르기는 동그란 칩 */
+.write-form fieldset > div { display: flex; flex-wrap: wrap; gap: .5rem; }
+.write-form fieldset > div > label { min-height: 48px; border-radius: 999px; padding: .5rem 1.125rem; align-items: center; text-align: center; }
+.write-form fieldset > div > label:has(:checked) { background: var(--accent); border-color: var(--accent); color: var(--accent-foreground); }
+.write-form fieldset > div > label:has(:checked) span { color: inherit; }
+/* 아래 고정 버튼: 하단 탭 바로 위(PC는 화면 맨 아래) */
+.write-submit-bar { position: fixed; left: 0; right: 0; bottom: var(--bottom-nav-height); z-index: 30; padding: .75rem 1rem; background: color-mix(in srgb, var(--surface) 96%, transparent); border-top: 1px solid var(--border); backdrop-filter: blur(8px); }
+.write-submit-bar > button { display: flex; width: 100%; max-width: 40rem; margin: 0 auto; }
+.write-page { padding-bottom: 5.5rem; }
+@media (min-width: 900px) { body:has(.app-sidebar) .write-submit-bar { left: var(--sidebar-w); } }
