@@ -767,3 +767,16 @@ body:has(.report-submit-bar) main { padding-bottom: calc(var(--bottom-nav-height
 .st-tag-muted { color: var(--muted); }
 .st-tag-accent { color: var(--accent); }
 .st-tag-danger { color: var(--danger); }
+
+/* 11단계 한눈에 보기: 쌓은 막대(칸 사이 2px 틈, 끝 둥글게)와 범례(색 + 글자 + 숫자) */
+.ov-grid { display: grid; gap: 1rem; }
+@media (min-width: 900px) { .ov-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ov-grid > :first-child { grid-column: 1 / -1; } }
+.ov-figure { margin: 0; }
+.ov-stack { display: flex; gap: 2px; height: 20px; }
+.ov-seg { min-width: 6px; border-radius: 4px; }
+.ov-seg.ov-empty { flex-grow: 1; background: var(--border); }
+.ov-legend { margin-top: .875rem; display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; font-size: 15px; }
+.ov-legend li { display: inline-flex; align-items: center; gap: .375rem; }
+.ov-legend b { margin-left: .125rem; font-variant-numeric: tabular-nums; }
+.ov-swatch { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.ov-pct { color: var(--muted); font-variant-numeric: tabular-nums; }

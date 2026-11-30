@@ -49,6 +49,7 @@ async function MoreContent() {
       ...(clergy ? [{ href: "/meeting", label: "교역자 회의 자료" }] : []),
     ] },
     ...(clergy || manage ? [{ title: "목회", rows: [
+      { href: "/overview", label: "한눈에 보기", hint: "이번 주 보고 상태 · 부서별 현황 · 확인·조치 그래프" },
       ...(clergy ? [{ href: "/weekly-summary", label: "주간 요약", hint: "예배별 · 부서별 전체 보기" }, { href: "/prayer-meetings", label: "주중 기도회 보고" }, { href: "/notices?tab=restricted", label: "비공개 메시지" }, { href: "/missing", label: "미제출 보고" }] : []),
       { href: "/sunday-notice", label: "이번 주 공지", hint: "쓰면 모두의 첫 화면에 팝업으로 보입니다" },
     ] }] : []),
