@@ -1,0 +1,479 @@
+{
+  "_안내": [
+    "교회 보고서 → 교역자 로테이션 앱 연동 함수의 시험 자료입니다. 사람·부서·내용은 모두 지어낸 것입니다(실제 성도·교역자 아님).",
+    "칸 이름과 형태는 2026-11-30 운영에 적용된 함수(DB 65)와 같습니다. 값은 supabase-js rpc()가 돌려주는 JSON 모양 그대로입니다.",
+    "id는 모두 가짜 uuid(00000000-0000-4000-...)입니다. 운영 id와 섞이지 않게 해 주세요.",
+    "날짜(date)는 'YYYY-MM-DD', 시각(timestamptz)은 UTC '+00:00'으로 옵니다. 화면에는 한국 시간으로 바꿔 보여 주세요.",
+    "week는 그 주 일요일 날짜입니다."
+  ],
+  "busan_reports": {
+    "_부르는_법": "supabase.schema('report').rpc('busan_reports', { p_since: '2026-11-15', p_until: '2026-11-29' })",
+    "_참고": [
+      "meeting_date 내림차순으로 옵니다.",
+      "status: submitted(제출, 아직 확인 전) / reviewed(확인 완료). 작성 중 보고는 오지 않습니다.",
+      "첫 보고는 제출 뒤 고쳐져서 updated_at이 submitted_at보다 늦습니다. 사본을 두신다면 updated_at으로 바뀐 것을 알아보시면 됩니다.",
+      "details.texts의 키: youth(중고등부 소식) · young_adults(청년부) · adults(장년부) · visitors(새가족) · direction(교회 전체 사역 방향) · facilities(시설) · served(섬김 받은 사항) · others(그 외).",
+      "예전 보고에는 report_mode가 'sections'이고 details.sections에 부서별 글이 들어 있는 것이 있을 수 있습니다. 둘 다 읽어 주세요.",
+      "counts 값은 0~99 정수이거나 null(빈칸)입니다."
+    ],
+    "result": [
+      {
+        "id": "00000000-0000-4000-8000-000000000101",
+        "week": "2026-11-29",
+        "meeting_date": "2026-11-29",
+        "author_id": "00000000-0000-4000-8000-000000000002",
+        "author_name": "박예시",
+        "status": "submitted",
+        "submitted_at": "2026-11-30T03:12:40.512+00:00",
+        "reviewed_at": null,
+        "updated_at": "2026-11-30T09:05:11.204+00:00",
+        "details": {
+          "report_mode": "legacy",
+          "companion": "없음",
+          "depart_pangyo": "2026-11-28",
+          "depart_busan": "2026-11-29",
+          "offerings": [
+            "금요",
+            "주일 1부",
+            "주일 2부"
+          ],
+          "offerings_other": "",
+          "counts": {
+            "train": 2,
+            "bus": 0,
+            "taxi": 1,
+            "parking": 0,
+            "meals": 3
+          },
+          "lodging": "숙소 지출 1박 (게스트하우스)",
+          "saturday": [
+            "곡 연습",
+            "기도회"
+          ],
+          "saturday_other": "",
+          "texts": {
+            "youth": "중등부 교사 1명이 12월부터 쉬게 되어 대체 교사가 필요합니다.\n학생 수련회 장소 후보 두 곳을 다음 교역자가 확인해 주시면 좋겠습니다.",
+            "young_adults": "청년부 모임 8명 참석.\n새로 온 청년 한 명이 다음 주에도 오겠다고 했습니다.",
+            "adults": "장년부 가정 한 곳 이사 예정(12월 중순).",
+            "visitors": "새가족 2가정 방문. 한 가정은 등록 카드 작성 완료.",
+            "direction": "연말 행사 준비로 셀 리더 모임을 따로 가졌습니다.\n12월 둘째 주까지 성탄 예배 순서를 확정하기로 했습니다.",
+            "facilities": "본당 앞 조명 하나가 깜빡거립니다. 교체 필요.",
+            "served": "토요일 저녁 식사를 한 가정이 섬겨 주셨습니다.",
+            "others": "없음"
+          }
+        },
+        "comments": []
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000102",
+        "week": "2026-11-22",
+        "meeting_date": "2026-11-22",
+        "author_id": "00000000-0000-4000-8000-000000000001",
+        "author_name": "이시험",
+        "status": "reviewed",
+        "submitted_at": "2026-11-23T01:40:02.110+00:00",
+        "reviewed_at": "2026-11-24T06:21:33.870+00:00",
+        "updated_at": "2026-11-24T06:21:33.870+00:00",
+        "details": {
+          "report_mode": "legacy",
+          "companion": "최샘플",
+          "depart_pangyo": "2026-11-21",
+          "depart_busan": "2026-11-22",
+          "offerings": [
+            "금요",
+            "주일 1부",
+            "주일 2부",
+            "헌금함"
+          ],
+          "offerings_other": "",
+          "counts": {
+            "train": 2,
+            "bus": 0,
+            "taxi": 0,
+            "parking": 1,
+            "meals": 4
+          },
+          "lodging": "숙소 지출 안 함 (성도 가정에 묵음)",
+          "saturday": [
+            "바리타"
+          ],
+          "saturday_other": "",
+          "texts": {
+            "youth": "중고등부 6명 참석. 시험 기간이라 다음 주는 적을 수 있습니다.",
+            "young_adults": "청년부 수련회 날짜 투표 중(1월 둘째 주 유력).",
+            "adults": "장년부 셀 모임 두 곳 진행.\n한 셀은 리더가 바뀌어 다음 교역자가 인사해 주시면 좋겠습니다.",
+            "visitors": "새가족 없음.",
+            "direction": "추수감사 주일 예배를 함께 드렸습니다.",
+            "facilities": "없음",
+            "served": "역까지 차량 픽업 섬김 받음.",
+            "others": "개인 면담 1건(내용은 담임 목사님께 따로 보고)."
+          }
+        },
+        "comments": [
+          {
+            "id": "00000000-0000-4000-8000-000000000201",
+            "author_name": "정가상",
+            "body": "셀 리더 바뀐 곳은 제가 다음 주에 찾아뵙겠습니다.",
+            "created_at": "2026-11-23T11:02:45.300+00:00",
+            "replies": [
+              {
+                "author_name": "이시험",
+                "body": "감사합니다. 연락처는 셀 명단에 있습니다.",
+                "created_at": "2026-11-23T12:15:09.004+00:00"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000103",
+        "week": "2026-11-15",
+        "meeting_date": "2026-11-15",
+        "author_id": "00000000-0000-4000-8000-000000000004",
+        "author_name": "정가상",
+        "status": "reviewed",
+        "submitted_at": "2026-11-16T02:00:00.000+00:00",
+        "reviewed_at": "2026-11-17T00:30:00.000+00:00",
+        "updated_at": "2026-11-17T00:30:00.000+00:00",
+        "details": {
+          "report_mode": "legacy",
+          "companion": "한연습",
+          "depart_pangyo": "2026-11-14",
+          "depart_busan": "2026-11-15",
+          "offerings": [
+            "주일 1부",
+            "주일 2부"
+          ],
+          "offerings_other": "감사헌금 봉투 따로 챙김",
+          "counts": {
+            "train": 0,
+            "bus": 2,
+            "taxi": 2,
+            "parking": 0,
+            "meals": 2
+          },
+          "lodging": "숙소 지출 1박",
+          "saturday": [
+            "안 함"
+          ],
+          "saturday_other": "",
+          "texts": {
+            "youth": "교회학교 교사 회의: 겨울 성경학교 일정 1월 셋째 주로.",
+            "young_adults": "특이사항 없음.",
+            "adults": "특이사항 없음.",
+            "visitors": "새가족 1명 방문.",
+            "direction": "교회학교 교사 모임에 집중했습니다.",
+            "facilities": "유아실 난방기 점검 필요.",
+            "served": "없음",
+            "others": "없음"
+          }
+        },
+        "comments": []
+      }
+    ]
+  },
+  "busan_handover_list": {
+    "_부르는_법": "supabase.schema('report').rpc('busan_handover_list', { p_open_only: true })",
+    "_참고": [
+      "section_key는 교회 보고서 화면의 칸 기준입니다: direction, worship, adults, young_adults, school, obed_edom, newcomers, welcome, training, facilities, served, others.",
+      "texts.youth의 줄은 school(교회학교)로, texts.visitors의 줄은 newcomers(새가족 현황)로 옵니다.",
+      "excerpt는 화면에 보인 그 줄 그대로입니다. 칸의 첫 줄에는 '중고등부 소식: ' 같은 제목이 붙어 있을 수 있습니다.",
+      "같은 보고·칸·줄은 한 번만 표시됩니다."
+    ],
+    "result_p_open_only_true": [
+      {
+        "id": "00000000-0000-4000-8000-000000000301",
+        "report_id": "00000000-0000-4000-8000-000000000101",
+        "week": "2026-11-29",
+        "meeting_date": "2026-11-29",
+        "report_author": "박예시",
+        "section_key": "school",
+        "section_label": "교회학교",
+        "excerpt": "학생 수련회 장소 후보 두 곳을 다음 교역자가 확인해 주시면 좋겠습니다.",
+        "checked_by": "00000000-0000-4000-8000-000000000002",
+        "checked_by_name": "박예시",
+        "checked_at": "2026-11-30T03:20:00.000+00:00",
+        "done_by": null,
+        "done_by_name": null,
+        "done_at": null,
+        "report_updated_at": "2026-11-30T09:05:11.204+00:00"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000302",
+        "report_id": "00000000-0000-4000-8000-000000000101",
+        "week": "2026-11-29",
+        "meeting_date": "2026-11-29",
+        "report_author": "박예시",
+        "section_key": "facilities",
+        "section_label": "시설 관련 사항",
+        "excerpt": "본당 앞 조명 하나가 깜빡거립니다. 교체 필요.",
+        "checked_by": "00000000-0000-4000-8000-000000000002",
+        "checked_by_name": "박예시",
+        "checked_at": "2026-11-30T03:21:10.000+00:00",
+        "done_by": null,
+        "done_by_name": null,
+        "done_at": null,
+        "report_updated_at": "2026-11-30T09:05:11.204+00:00"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000303",
+        "report_id": "00000000-0000-4000-8000-000000000101",
+        "week": "2026-11-29",
+        "meeting_date": "2026-11-29",
+        "report_author": "박예시",
+        "section_key": "direction",
+        "section_label": "교회 전체적인 사역 중점 사항 및 방향",
+        "excerpt": "12월 둘째 주까지 성탄 예배 순서를 확정하기로 했습니다.",
+        "checked_by": "00000000-0000-4000-8000-000000000001",
+        "checked_by_name": "이시험",
+        "checked_at": "2026-11-30T10:02:00.000+00:00",
+        "done_by": null,
+        "done_by_name": null,
+        "done_at": null,
+        "report_updated_at": "2026-11-30T09:05:11.204+00:00"
+      }
+    ],
+    "result_p_open_only_false": [
+      {
+        "id": "00000000-0000-4000-8000-000000000301",
+        "report_id": "00000000-0000-4000-8000-000000000101",
+        "week": "2026-11-29",
+        "meeting_date": "2026-11-29",
+        "report_author": "박예시",
+        "section_key": "school",
+        "section_label": "교회학교",
+        "excerpt": "학생 수련회 장소 후보 두 곳을 다음 교역자가 확인해 주시면 좋겠습니다.",
+        "checked_by": "00000000-0000-4000-8000-000000000002",
+        "checked_by_name": "박예시",
+        "checked_at": "2026-11-30T03:20:00.000+00:00",
+        "done_by": null,
+        "done_by_name": null,
+        "done_at": null,
+        "report_updated_at": "2026-11-30T09:05:11.204+00:00"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000302",
+        "report_id": "00000000-0000-4000-8000-000000000101",
+        "week": "2026-11-29",
+        "meeting_date": "2026-11-29",
+        "report_author": "박예시",
+        "section_key": "facilities",
+        "section_label": "시설 관련 사항",
+        "excerpt": "본당 앞 조명 하나가 깜빡거립니다. 교체 필요.",
+        "checked_by": "00000000-0000-4000-8000-000000000002",
+        "checked_by_name": "박예시",
+        "checked_at": "2026-11-30T03:21:10.000+00:00",
+        "done_by": null,
+        "done_by_name": null,
+        "done_at": null,
+        "report_updated_at": "2026-11-30T09:05:11.204+00:00"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000303",
+        "report_id": "00000000-0000-4000-8000-000000000101",
+        "week": "2026-11-29",
+        "meeting_date": "2026-11-29",
+        "report_author": "박예시",
+        "section_key": "direction",
+        "section_label": "교회 전체적인 사역 중점 사항 및 방향",
+        "excerpt": "12월 둘째 주까지 성탄 예배 순서를 확정하기로 했습니다.",
+        "checked_by": "00000000-0000-4000-8000-000000000001",
+        "checked_by_name": "이시험",
+        "checked_at": "2026-11-30T10:02:00.000+00:00",
+        "done_by": null,
+        "done_by_name": null,
+        "done_at": null,
+        "report_updated_at": "2026-11-30T09:05:11.204+00:00"
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000304",
+        "report_id": "00000000-0000-4000-8000-000000000102",
+        "week": "2026-11-22",
+        "meeting_date": "2026-11-22",
+        "report_author": "이시험",
+        "section_key": "adults",
+        "section_label": "장년부",
+        "excerpt": "한 셀은 리더가 바뀌어 다음 교역자가 인사해 주시면 좋겠습니다.",
+        "checked_by": "00000000-0000-4000-8000-000000000001",
+        "checked_by_name": "이시험",
+        "checked_at": "2026-11-23T01:45:00.000+00:00",
+        "done_by": "00000000-0000-4000-8000-000000000004",
+        "done_by_name": "정가상",
+        "done_at": "2026-11-29T08:10:00.000+00:00",
+        "report_updated_at": "2026-11-24T06:21:33.870+00:00"
+      }
+    ]
+  },
+  "busan_handover_set_done": {
+    "_부르는_법": "supabase.schema('report').rpc('busan_handover_set_done', { p_item: '<숙지 id>', p_done: true })",
+    "_참고": "돌려주는 값은 없습니다(data: null). p_done: false면 이어받음을 취소합니다. 없는 id면 'not found' 오류.",
+    "result": null
+  },
+  "minister_roster": {
+    "_부르는_법": "supabase.schema('report').rpc('minister_roster')",
+    "_참고": [
+      "이름순으로 옵니다. status: active(활동 중) / disabled(쉬는 중·사용 중지).",
+      "departments에는 검토자이거나 직책이 교역자·담당교역자인 부서만 들어갑니다. position은 비어 있을 수 있습니다(검토자이지만 직책을 안 적은 경우).",
+      "부산 담당 여부: departments 안에 type이 'campus'인 부서가 있으면 부산 캠퍼스 담당입니다.",
+      "이메일은 오지 않습니다. 로그인 id(auth uid)와 id가 같습니다."
+    ],
+    "result": [
+      {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "real_name": "박예시",
+        "status": "active",
+        "departments": [
+          {
+            "group_id": "00000000-0000-4000-9000-000000000001",
+            "name": "부산 캠퍼스",
+            "type": "campus",
+            "position": "담당교역자"
+          },
+          {
+            "group_id": "00000000-0000-4000-9000-000000000011",
+            "name": "청년부",
+            "type": "other",
+            "position": "담당교역자"
+          }
+        ]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "real_name": "이시험",
+        "status": "active",
+        "departments": [
+          {
+            "group_id": "00000000-0000-4000-9000-000000000001",
+            "name": "부산 캠퍼스",
+            "type": "campus",
+            "position": "담당교역자"
+          },
+          {
+            "group_id": "00000000-0000-4000-9000-000000000012",
+            "name": "중등부",
+            "type": "education",
+            "position": "담당교역자"
+          }
+        ]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "real_name": "정가상",
+        "status": "active",
+        "departments": [
+          {
+            "group_id": "00000000-0000-4000-9000-000000000001",
+            "name": "부산 캠퍼스",
+            "type": "campus",
+            "position": "담당교역자"
+          }
+        ]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "real_name": "최샘플",
+        "status": "active",
+        "departments": [
+          {
+            "group_id": "00000000-0000-4000-9000-000000000013",
+            "name": "초등1부",
+            "type": "education",
+            "position": "담당교역자"
+          }
+        ]
+      },
+      {
+        "id": "00000000-0000-4000-8000-000000000005",
+        "real_name": "한연습",
+        "status": "disabled",
+        "departments": []
+      }
+    ]
+  },
+  "weekly_submission_status": {
+    "_부르는_법": "supabase.schema('report').rpc('weekly_submission_status', { p_week: '2026-11-29' })",
+    "_참고": [
+      "매주 보고하는 부서만, 개수만 옵니다. 본문·코멘트는 없습니다.",
+      "parent_name이 null이면 상위 부서가 없는 부서입니다. 정렬: parent_name(null 먼저), group_name.",
+      "submitted·reviewed·drafts가 모두 0이고 no_meeting이 false면 아직 보고가 없는 부서입니다."
+    ],
+    "result": [
+      {
+        "group_id": "00000000-0000-4000-9000-000000000021",
+        "group_name": "1부 예배",
+        "parent_name": null,
+        "group_type": "worship",
+        "submitted": 1,
+        "reviewed": 0,
+        "drafts": 0,
+        "no_meeting": false
+      },
+      {
+        "group_id": "00000000-0000-4000-9000-000000000011",
+        "group_name": "청년부",
+        "parent_name": null,
+        "group_type": "other",
+        "submitted": 0,
+        "reviewed": 1,
+        "drafts": 0,
+        "no_meeting": false
+      },
+      {
+        "group_id": "00000000-0000-4000-9000-000000000013",
+        "group_name": "초등1부",
+        "parent_name": "교회학교",
+        "group_type": "education",
+        "submitted": 0,
+        "reviewed": 1,
+        "drafts": 0,
+        "no_meeting": false
+      },
+      {
+        "group_id": "00000000-0000-4000-9000-000000000014",
+        "group_name": "유치부",
+        "parent_name": "교회학교",
+        "group_type": "education",
+        "submitted": 0,
+        "reviewed": 0,
+        "drafts": 1,
+        "no_meeting": false
+      },
+      {
+        "group_id": "00000000-0000-4000-9000-000000000012",
+        "group_name": "중등부",
+        "parent_name": "교회학교",
+        "group_type": "education",
+        "submitted": 0,
+        "reviewed": 0,
+        "drafts": 0,
+        "no_meeting": true
+      },
+      {
+        "group_id": "00000000-0000-4000-9000-000000000015",
+        "group_name": "고등부",
+        "parent_name": "교회학교",
+        "group_type": "education",
+        "submitted": 0,
+        "reviewed": 0,
+        "drafts": 0,
+        "no_meeting": false
+      }
+    ]
+  },
+  "오류_예시": {
+    "_참고": "부산 담당 교역자가 아니거나 로그인하지 않으면 함수가 오류를 냅니다. supabase-js에서는 data: null, error로 옵니다.",
+    "부산_담당이_아닐_때": {
+      "code": "P0001",
+      "message": "forbidden",
+      "details": null,
+      "hint": null
+    },
+    "로그인하지_않았을_때": "함수 실행 권한이 없다는 오류(42501 permission denied)가 옵니다.",
+    "없는_보고나_숙지_id": {
+      "code": "P0001",
+      "message": "not found",
+      "details": null,
+      "hint": null
+    }
+  }
+}
