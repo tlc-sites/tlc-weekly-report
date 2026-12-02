@@ -39,6 +39,7 @@ import { addDays, formatDate, formatDateTime, weekOf, todayKST } from "@/lib/wee
 import { StepBand } from "@/components/step-band";
 import { OptionalGroup, OptionalRow } from "@/components/optional-rows";
 import { changeMeetingDate, deleteDraft, saveReport } from "./actions";
+import { DeleteDraftButton } from "./delete-draft-button";
 import { PrivateSharing } from "./sharing";
 import { Comments, ReviewActions, ReviewPanel } from "./review";
 import { CampusForm } from "./campus-form";
@@ -315,7 +316,7 @@ async function ReportContent({ params, searchParams }: PageProps<"/reports/[id]"
   return (
     <>
       {/* PC에서는 제목줄을 위에 고정하고 확인·수정 버튼을 오른쪽에 둔다. 휴대폰은 기존 배치 그대로. */}
-      {stepMode ? <StepBand backHref={report.status === "draft" ? `/write?week=${weekOf(report.meeting_date)}` : `/reports/${id}`} backLabel={report.status === "draft" ? "보고 쓰기" : "열람 화면"} title={`${groupDisplayName(group.name)} · ${title}`} step={2} stepLabel="내용 쓰고 제출" aside={`전달 ${formatDate(addDays(weekOf(report.meeting_date), 5))} 오후 5시`} action={report.status !== "draft" ? <Link href={`/reports/${id}`} className="step-band-link">열람 화면으로</Link> : isAuthor ? <a href="#delete-draft" className="step-band-link">삭제</a> : undefined} /> : <>
+      {stepMode ? <StepBand backHref={report.status === "draft" ? `/write?week=${weekOf(report.meeting_date)}` : `/reports/${id}`} backLabel={report.status === "draft" ? "보고 쓰기" : "열람 화면"} title={`${groupDisplayName(group.name)} · ${title}`} step={2} stepLabel="내용 쓰고 제출" aside={`전달 ${formatDate(addDays(weekOf(report.meeting_date), 5))} 오후 5시`} action={report.status !== "draft" ? <Link href={`/reports/${id}`} className="step-band-link">열람 화면으로</Link> : isAuthor ? <DeleteDraftButton reportId={id} /> : undefined} /> : <>
       <div className="report-head">
       <div className="report-mobile-only"><BackLink href={`/groups/${report.group_id}?week=${weekOf(report.meeting_date)}`}>{groupDisplayName(group.name)}</BackLink></div>
       <p className="report-crumb"><Link href={`/groups/${report.group_id}?week=${weekOf(report.meeting_date)}`}># {groupDisplayName(group.name)}</Link><span aria-hidden="true"> › </span><span>{title}</span></p>

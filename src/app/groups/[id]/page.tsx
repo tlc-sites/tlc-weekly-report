@@ -129,6 +129,8 @@ async function GroupContent({ params, searchParams }: PageProps<"/groups/[id]">)
       {!isCurrentWeek ? <PastWeekNotice week={week} href={`/groups/${id}`}/> : null}
       {group.type === "campus" ? <Suspense fallback={null}><BusanHandoverList /></Suspense> : null}
 
+      {/* 새 보고 양식이 길어 아래 보고 목록을 못 찾는 일이 있어, 이미 있는 보고(작성 중 포함)로 바로 내려가는 길을 둔다 */}
+      {canCreateReport && view === "week" && reports.length ? <a href="#week-reports" className="mb-4 flex min-h-11 items-center justify-between rounded-xl border border-border bg-surface px-4 text-[15px] font-semibold text-accent"><span>{isCurrentWeek ? "이번 주" : "이 주"} 보고 {reports.length}건{reports.some((r) => r.status === "draft") ? ` · 작성 중 ${reports.filter((r) => r.status === "draft").length}건` : ""}</span><span aria-hidden>↓</span></a> : null}
       {canCreateReport ? (
         <>
           <h2 id="new-report" className="mb-2 scroll-mt-24 text-xl font-semibold">{group.type === "education" ? "출결 관리 · 새 보고 쓰기" : "새 보고 쓰기"}</h2>
@@ -147,7 +149,7 @@ async function GroupContent({ params, searchParams }: PageProps<"/groups/[id]">)
       {view === "week" ? (
         <>
           <Card className="mb-4">
-            <h2 className="mb-2 font-semibold">{isCurrentWeek ? "이번 주" : "이 주"} 보고 {reports.length}건</h2>
+            <h2 id="week-reports" className="mb-2 scroll-mt-24 font-semibold">{isCurrentWeek ? "이번 주" : "이 주"} 보고 {reports.length}건</h2>
             {reports.length ? (
               <ul className="flex flex-col divide-y divide-border">
                 {reports.map((r) => (
