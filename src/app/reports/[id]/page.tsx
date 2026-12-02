@@ -25,7 +25,7 @@ import type { Group } from "@/lib/groups";
 import {
   CAMPUS_COUNTS,
   CAMPUS_TEXTS,
-  campusSectionRows,
+  campusKeyedRows,
   ISSUE_STATUS_LABEL,
   RESULT_LABEL,
   emptyMessages,
@@ -282,6 +282,7 @@ async function ReportContent({ params, searchParams }: PageProps<"/reports/[id]"
         saturday_other: prev.saturday_other ?? "",
         report_mode:"legacy",
         sections:prev.sections??{},
+        carry:prev.carry??[],
         texts: Object.fromEntries(CAMPUS_TEXTS.map(([k]) => [k, prev.texts?.[k] ?? ""])) as CampusPayload["details"]["texts"],
       },
       messages,
@@ -305,7 +306,7 @@ async function ReportContent({ params, searchParams }: PageProps<"/reports/[id]"
           ["경비", CAMPUS_COUNTS.map(([k, label]) => `${label.replace(" 횟수", "")} ${dd.counts[k] ?? "-"}`).join(", ")],
           ["숙소", dd.lodging],
           ["토요일 예배팀 모임", [...dd.saturday, dd.saturday_other].filter(Boolean).join(", ")],
-          ...campusSectionRows(dd),
+          ...campusKeyedRows(dd).map(([k, label, value]): [string, string] => [dd.carry?.includes(k as never) ? `${label} · 다음 주에 이어서 챙겨주세요` : label, value]),
         ]}
       />
     );
@@ -314,7 +315,7 @@ async function ReportContent({ params, searchParams }: PageProps<"/reports/[id]"
   return (
     <>
       {/* PC에서는 제목줄을 위에 고정하고 확인·수정 버튼을 오른쪽에 둔다. 휴대폰은 기존 배치 그대로. */}
-      {stepMode ? <StepBand backHref={report.status === "draft" ? `/write?week=${weekOf(report.meeting_date)}` : `/reports/${id}`} backLabel={report.status === "draft" ? "보고 쓰기" : "열람 화면"} title={`${groupDisplayName(group.name)} · ${title}`} step={2} stepLabel="내용 쓰고 제출" aside={`전달 ${formatDate(addDays(weekOf(report.meeting_date), 5))} 오후 5시`} action={report.status !== "draft" ? <Link href={`/reports/${id}`} className="step-band-link">열람 화면으로</Link> : undefined} /> : <>
+      {stepMode ? <StepBand backHref={report.status === "draft" ? `/write?week=${weekOf(report.meeting_date)}` : `/reports/${id}`} backLabel={report.status === "draft" ? "보고 쓰기" : "열람 화면"} title={`${groupDisplayName(group.name)} · ${title}`} step={2} stepLabel="내용 쓰고 제출" aside={`전달 ${formatDate(addDays(weekOf(report.meeting_date), 5))} 오후 5시`} action={report.status !== "draft" ? <Link href={`/reports/${id}`} className="step-band-link">열람 화면으로</Link> : isAuthor ? <a href="#delete-draft" className="step-band-link">삭제</a> : undefined} /> : <>
       <div className="report-head">
       <div className="report-mobile-only"><BackLink href={`/groups/${report.group_id}?week=${weekOf(report.meeting_date)}`}>{groupDisplayName(group.name)}</BackLink></div>
       <p className="report-crumb"><Link href={`/groups/${report.group_id}?week=${weekOf(report.meeting_date)}`}># {groupDisplayName(group.name)}</Link><span aria-hidden="true"> › </span><span>{title}</span></p>
@@ -413,11 +414,12 @@ async function ReportContent({ params, searchParams }: PageProps<"/reports/[id]"
       {!editMode && report.status !== "draft" ? <Comments reportId={id} myId={profile.id} isSenior={isSenior(profile)} canComment={isClergy(profile)} /> : null}
 
       {isAuthor && report.status === "draft" ? (
-        <form action={deleteDraft} className="mt-6 flex justify-center">
+        <form id="delete-draft" action={deleteDraft} className="mt-6 flex scroll-mt-24 flex-col items-center gap-2">
           <input type="hidden" name="reportId" value={id} />
           <button type="submit" className={`${smallButtonClass} text-danger`}>
             이 임시저장 보고 삭제
           </button>
+          <p className="text-sm text-muted">지우면 되돌릴 수 없습니다. 제출한 보고는 지울 수 없습니다.</p>
         </form>
       ) : null}
     </>

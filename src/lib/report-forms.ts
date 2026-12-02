@@ -13,7 +13,7 @@ export const ISSUE_STATUS_LABEL = { open: "미해결", temporary: "임시 조치
 export const RESULT_LABEL = { normal: "정상", minor: "경미한 문제", incident: "사고", other: "기타" } as const;
 
 // 부산 캠퍼스 보고: 기존 구글 폼 항목 그대로
-export const CAMPUS_SECTIONS = [["worship","예배"],["adults","장년부"],["young_adults","청년부"],["school","교회학교"],["obed_edom","오벧에돔"],["newcomers","새가족 현황"],["welcome","웰컴팀"],["training","새가족 교육"]] as const;
+export const CAMPUS_SECTIONS = [["worship","예배팀"],["adults","장년부"],["young_adults","청년부"],["school","교회학교"],["obed_edom","오벧에돔"],["newcomers","새가족 현황"],["welcome","웰컴팀"],["training","새가족 교육"]] as const;
 export const CAMPUS_OFFERINGS = ["금요", "주일 1부", "주일 2부", "라이프라인", "헌금함"] as const;
 export const CAMPUS_SATURDAY = ["바리타", "곡 연습", "기도회", "안 함"] as const;
 export const CAMPUS_LODGING_NONE = "지출 안 함 (김미정 성도님 집에 묵음)";
@@ -42,6 +42,13 @@ export function campusSectionRows(details: CampusTextDetails): [string,string][]
   return campusKeyedRows(details).map(([,label,value])=>[label,value]);
 }
 // 숙지 표시는 줄 단위로 붙인다(빈 줄은 뺀다)
+// '다음 교역자 숙지' 칸 키(DB busan_section_ok와 같은 목록). 작성자가 칸마다 「다음 주에 이어서 챙겨주세요」를 고른다.
+export const CAMPUS_CARRY_KEYS = ["direction","worship","adults","young_adults","school","obed_edom","newcomers","welcome","training","facilities","served","others"] as const;
+// 고른 칸의 글 전체를 숙지 목록 한 줄로 올린다(DB 길이 제한 4000자).
+export function campusCarryExcerpts(details: CampusTextDetails & { carry?: readonly string[] }): Map<string,{label:string;excerpt:string}> {
+  const picked = new Set(details.carry ?? []);
+  return new Map(campusKeyedRows(details).filter(([key,,text])=>picked.has(key) && text.trim()).map(([key,label,text])=>[key,{label,excerpt:text.trim().slice(0,4000)}]));
+}
 export function handoverLines(text: string): string[] {
   return text.split("\n").map((l)=>l.trim()).filter(Boolean);
 }
@@ -156,6 +163,7 @@ const countSchema = z.union([z.number().int().min(0).max(99), z.null()]);
 export const campusPayload = z.object({
   details: z.object({
     report_mode:z.enum(["legacy","sections"]).optional(),
+    carry:z.array(z.enum(CAMPUS_CARRY_KEYS)).max(CAMPUS_CARRY_KEYS.length).optional(),
     sections:z.record(z.string().max(40),longText).optional(),
     companion: text(50),
     depart_pangyo: z.union([z.iso.date(), z.literal("")]),

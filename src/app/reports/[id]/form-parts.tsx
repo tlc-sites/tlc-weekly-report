@@ -16,8 +16,9 @@ export type Messages = { pastor: string; pastor_wife: string };
 export type Request = { category: (typeof REQUEST_CATEGORIES)[number]; content: string };
 export type Issue = { category: string; content: string; status: keyof typeof ISSUE_STATUS_LABEL; action: string };
 
-export function Section({ title, hint, info, children }: { title: string; hint?: string; info?: { body: ReactNode; guide?: string }; children: ReactNode }) {
-  const heading = <h2 className="mb-1 text-sm font-semibold">{title}</h2>;
+export function Section({ title, hint, info, aside, children }: { title: string; hint?: string; info?: { body: ReactNode; guide?: string }; aside?: ReactNode; children: ReactNode }) {
+  const h2 = <h2 className="mb-1 text-sm font-semibold">{title}</h2>;
+  const heading = aside ? <div className="flex flex-wrap items-center justify-between gap-x-3">{h2}{aside}</div> : h2;
   return (
     <FieldHighlight label={title}><section className="mb-5">
       {info ? <InfoTip title={heading} guide={info.guide}>{info.body}</InfoTip> : heading}

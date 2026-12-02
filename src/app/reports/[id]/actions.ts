@@ -9,7 +9,7 @@ import { after } from "next/server";
 import { notifyReportSubmission } from "@/lib/report-submission-push";
 import { z } from "zod";
 import { requireActive, isClergy } from "@/lib/auth";
-import { campusPayload, educationPayload, missingOnSubmit, otherPayload, worshipPayload } from "@/lib/report-forms";
+import { campusCarryExcerpts, campusPayload, educationPayload, missingOnSubmit, otherPayload, worshipPayload } from "@/lib/report-forms";
 import { serviceOccursOn } from "@/lib/service-schedule";
 import { todayKST, weekOf } from "@/lib/week";
 
@@ -54,11 +54,28 @@ export async function saveReport(formData: FormData) {
   if (error) {
     redirect(`${back}?error=${/autosave conflict/.test(error.message) ? "conflict" : /campus (offerings|expense|lodging) required/.test(error.message) ? "campus-finance" : /education attendance assignment/.test(error.message) ? "attendance-assignment" : /consent/.test(error.message) ? "consent" : /forbidden|not found/.test(error.message) ? "forbidden" : "save"}`);
   }
+  if (intent === "submit" && type === "campus") await syncCampusCarry(supabase, reportId.data, report.details, parsed.data.details as Record<string, unknown>);
   if (intent === "submit") after(async () => {
     try { await notifyReportSubmission(reportId.data, notificationSince); }
     catch { console.error("[report-push] 제출은 완료됐지만 푸시를 전달하지 못했습니다."); }
   });
   redirect(`${back}?saved=${intent}`);
+}
+
+// 부산 보고에서 「다음 주에 이어서 챙겨주세요」를 고른 칸을 '다음 교역자 숙지' 목록에 맞춘다.
+// 체크를 풀었거나 글이 바뀐 칸은 예전 줄을 내리고(표시한 본인 것만 DB가 지운다), 고른 칸은 지금 글로 올린다.
+// 부산 담당 교역자가 아니면 DB가 forbidden으로 막으므로 조용히 넘어간다. 보고 제출은 이미 끝났다.
+async function syncCampusCarry(supabase: Awaited<ReturnType<typeof requireActive>>["supabase"], reportId: string, before: Record<string, unknown>, now: Record<string, unknown>) {
+  const prev = campusCarryExcerpts(before as Parameters<typeof campusCarryExcerpts>[0]);
+  const next = campusCarryExcerpts(now as Parameters<typeof campusCarryExcerpts>[0]);
+  const calls = [
+    ...[...prev].filter(([key, v]) => next.get(key)?.excerpt !== v.excerpt).map(([key, v]) => ({ p_report: reportId, p_section: key, p_label: v.label, p_excerpt: v.excerpt, p_on: false })),
+    ...[...next].map(([key, v]) => ({ p_report: reportId, p_section: key, p_label: v.label, p_excerpt: v.excerpt, p_on: true })),
+  ];
+  for (const args of calls) {
+    const { error } = await supabase.rpc("busan_handover_mark", args);
+    if (error && args.p_on && !/forbidden/.test(error.message)) console.error("[busan-carry] 숙지 목록에 올리지 못했습니다.");
+  }
 }
 
 // 임시저장 상태인 내 보고만 지울 수 있다 (DB 정책과 같은 조건)

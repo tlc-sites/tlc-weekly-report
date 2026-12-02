@@ -9,6 +9,7 @@ import {
   CAMPUS_SATURDAY,
   CAMPUS_TEXTS,
   type CampusPayload,
+  type CAMPUS_CARRY_KEYS,
 } from "@/lib/report-forms";
 import { MessagesEditor, ReportForm, Section, TextArea } from "./form-parts";
 
@@ -34,11 +35,14 @@ export function CampusForm({
   const toggle = <T extends string>(list: T[], item: T) => (list.includes(item) ? list.filter((x) => x !== item) : [...list, item]);
   const companionIsNone = d.companion === "없음";
   const lodgingIsNone = d.lodging === CAMPUS_LODGING_NONE;
+  // 칸마다 「다음 주에 이어서 챙겨주세요」: 제출하면 그 칸 글이 '다음 교역자 숙지' 목록에 올라간다
+  const carry = (key: CarryKey) => <CarryCheck on={(d.carry ?? []).includes(key)} onToggle={() => set({ carry: toggle<CarryKey>(d.carry ?? [], key) })} />;
 
   return (
     <ReportForm action={action} reportId={reportId} type="campus" payload={p}>
       <p className="mb-4 text-sm text-muted">사역 방향 · 스탭 · 재정 · 부서별 소식 순서로 작성해 주세요. 해당 사항이 없으면 0 또는 ‘없음’을 입력해 주세요.</p>
       <div className="mb-5">
+        <div className="flex justify-end">{carry("direction")}</div>
         <TextArea label="교회 전체적인 사역 중점 사항 및 방향" required value={d.texts.direction} onChange={value=>set({texts:{...d.texts,direction:value}})} placeholder="이번주 다녀오면서 전체적으로 케어했던 방향이나 중점 사안을 적어주세요" />
       </div>
       <Section title="스탭" hint="교역자·동행 스탭과 출발 날짜를 입력해 주세요.">
@@ -124,6 +128,10 @@ export function CampusForm({
         </Field>
       </Section>
 
+      <Section title="예배팀" aside={carry("worship")}>
+        <TextArea label="예배팀 소식" value={d.sections?.worship ?? ""} onChange={value=>set({sections:{...d.sections,worship:value}})} placeholder="찬양·반주·방송 등 예배팀 관련 사항을 적어주세요" />
+      </Section>
+
       <Section title="토요일 예배팀 모임">
         <CheckGroup options={CAMPUS_SATURDAY} value={d.saturday} onToggle={(o) => set({ saturday: toggle(d.saturday, o) })} />
         <input
@@ -145,15 +153,25 @@ export function CampusForm({
         ["newcomers", "새가족 현황", "visitors", null],
         ["welcome", "웰컴팀", null, "방문자 관련 보고"],
         ["training", "새가족 교육", null, "진행 내용"],
-      ].map(([key,title,textKey,sectionLabel]) => <Section key={key!} title={title!}>
+      ].map(([key,title,textKey,sectionLabel]) => <Section key={key!} title={title!} aside={carry(key as CarryKey)}>
         {sectionLabel ? <TextArea label={sectionLabel} value={d.sections?.[key!]??""} onChange={value=>set({sections:{...d.sections,[key!]:value}})} placeholder={key==="welcome"?"방문자 관련 특이사항 적어주세요":undefined}/> : null}
         {textKey ? CAMPUS_TEXTS.filter(([k])=>k===textKey).map(([k,label,placeholder])=><TextArea key={k} label={label} required value={d.texts[k]} onChange={value=>set({texts:{...d.texts,[k]:value}})} placeholder={placeholder}/>) : null}
         {!sectionLabel && d.sections?.[key!]?.trim() ? <TextArea label="이전에 작성한 추가 기록" value={d.sections[key!]} onChange={value=>set({sections:{...d.sections,[key!]:value}})}/> : null}
       </Section>)}
-      {d.sections?.worship?.trim()?<Section title="이전에 작성한 예배 기록"><TextArea label="예배 기록" value={d.sections.worship} onChange={value=>set({sections:{...d.sections,worship:value}})}/></Section>:null}
-      {CAMPUS_TEXTS.filter(([key])=>["facilities","served","others"].includes(key)).map(([key,label,placeholder])=><div key={key} className="mb-5"><TextArea label={label} required value={d.texts[key]} onChange={value=>set({texts:{...d.texts,[key]:value}})} placeholder={placeholder}/></div>)}
+      {CAMPUS_TEXTS.filter(([key])=>["facilities","served","others"].includes(key)).map(([key,label,placeholder])=><div key={key} className="mb-5"><div className="flex justify-end">{carry(key as CarryKey)}</div><TextArea label={label} required value={d.texts[key]} onChange={value=>set({texts:{...d.texts,[key]:value}})} placeholder={placeholder}/></div>)}
       {showMessages ? <MessagesEditor value={p.messages} onChange={(messages) => setP({ ...p, messages })} /> : null}
     </ReportForm>
+  );
+}
+
+type CarryKey = (typeof CAMPUS_CARRY_KEYS)[number];
+
+function CarryCheck({ on, onToggle }: { on: boolean; onToggle: () => void }) {
+  return (
+    <label className="flex min-h-11 cursor-pointer items-center gap-2 text-[15px] text-muted">
+      <input type="checkbox" checked={on} onChange={onToggle} className="size-5 accent-[var(--accent)]" />
+      다음 주에 이어서 챙겨주세요
+    </label>
   );
 }
 
