@@ -6,6 +6,7 @@ import {createClient} from "@/lib/supabase/client";
 import {COMM_SONG,peopleCheckId,peopleFields,clockAt,keepPhrase,defaultConditions,flowSub,isOn,progress,serviceColor,cueKeys,cueBlanks,effectiveConditions,flowParts,splitPeople,type Block,type Conditions,type FlowStep,type Item,type PdRun,type PdTemplate,type RosterItem} from "@/lib/pd-checklist";
 import {NameList} from "@/components/name-list";
 import {directView,hasFocusLayout,usesCueSheet} from "@/lib/pd-focus-layout";
+import {cueDayName} from "@/lib/pd-schedule";
 
 type Patch={pd?:string;conditions?:Conditions;checks?:Record<string,boolean>;roster?:Record<string,string>;report?:Record<string,string>};
 type Status={kind:"idle"|"saving"|"saved"|"error";at?:string};
@@ -116,7 +117,8 @@ export function PdChecklist({services,service,date,defaultDate,defaultLabel="돌
  const eff=effectiveConditions(t,conds,roster);
  const p=progress(t,eff,checks);
  const condTag=Object.fromEntries(t.conditions.map(c=>[c.id,c.tag]));
- const flowLabel=t.flowType==="sunday"?"주일예배":t.name;
+ // 주일 흐름을 복제한 수요·금요 양식도 있으므로 이름은 그 회차 날짜의 요일로 정한다(주일이면 그대로 '주일예배').
+ const flowLabel=t.flowType==="sunday"?cueDayName(new Date(date+"T00:00:00Z").getUTCDay()).ko:t.name;
  const parts=flowParts(t);
  const focusOn=parts.zone.length>0;
  const inCue=cueKeys(t);
