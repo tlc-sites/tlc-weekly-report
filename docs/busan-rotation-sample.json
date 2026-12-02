@@ -13,7 +13,8 @@
       "status: submitted(제출, 아직 확인 전) / reviewed(확인 완료). 작성 중 보고는 오지 않습니다.",
       "첫 보고는 제출 뒤 고쳐져서 updated_at이 submitted_at보다 늦습니다. 사본을 두신다면 updated_at으로 바뀐 것을 알아보시면 됩니다.",
       "details.texts의 키: youth(중고등부 소식) · young_adults(청년부) · adults(장년부) · visitors(새가족) · direction(교회 전체 사역 방향) · facilities(시설) · served(섬김 받은 사항) · others(그 외).",
-      "예전 보고에는 report_mode가 'sections'이고 details.sections에 부서별 글이 들어 있는 것이 있을 수 있습니다. 둘 다 읽어 주세요.",
+      "details.sections의 키: worship(예배팀) · school(교회학교 중 영·유아·유치·초등소식) · obed_edom(오벧에돔 진행 내용) · welcome(웰컴팀 방문자 관련 보고) · training(새가족 교육 진행 내용). 예전 보고에는 adults·young_adults·newcomers 키가 있을 수도 있습니다.",
+      "report_mode는 지금 늘 'legacy'입니다. 값과 관계없이 texts와 sections를 모두 읽어 주세요.",
       "counts 값은 0~99 정수이거나 null(빈칸)입니다."
     ],
     "result": [
@@ -51,6 +52,13 @@
             "기도회"
           ],
           "saturday_other": "",
+          "sections": {
+            "worship": "찬양 인도자가 1월부터 바뀝니다.\n새 반주자와 토요일에 맞춰 보기로 했습니다.",
+            "school": "유치부 4명, 초등부 7명 출석.\n초등부 성탄 율동 연습 시작.",
+            "obed_edom": "성탄 장식 준비 모임 진행.",
+            "welcome": "방문자 3명 안내. 한 분은 다음 주 새가족 교육 신청.",
+            "training": "새가족 교육 2주차 진행(2명)."
+          },
           "texts": {
             "youth": "중등부 교사 1명이 12월부터 쉬게 되어 대체 교사가 필요합니다.\n학생 수련회 장소 후보 두 곳을 다음 교역자가 확인해 주시면 좋겠습니다.",
             "young_adults": "청년부 모임 8명 참석.\n새로 온 청년 한 명이 다음 주에도 오겠다고 했습니다.",
@@ -98,6 +106,10 @@
             "바리타"
           ],
           "saturday_other": "",
+          "sections": {
+            "school": "초등부 5명 출석.",
+            "welcome": "방문자 없음."
+          },
           "texts": {
             "youth": "중고등부 6명 참석. 시험 기간이라 다음 주는 적을 수 있습니다.",
             "young_adults": "청년부 수련회 날짜 투표 중(1월 둘째 주 유력).",
@@ -157,6 +169,7 @@
             "안 함"
           ],
           "saturday_other": "",
+          "sections": {},
           "texts": {
             "youth": "교회학교 교사 회의: 겨울 성경학교 일정 1월 셋째 주로.",
             "young_adults": "특이사항 없음.",
@@ -177,10 +190,29 @@
     "_참고": [
       "section_key는 교회 보고서 화면의 칸 기준입니다: direction, worship, adults, young_adults, school, obed_edom, newcomers, welcome, training, facilities, served, others.",
       "texts.youth의 줄은 school(교회학교)로, texts.visitors의 줄은 newcomers(새가족 현황)로 옵니다.",
-      "excerpt는 화면에 보인 그 줄 그대로입니다. 칸의 첫 줄에는 '중고등부 소식: ' 같은 제목이 붙어 있을 수 있습니다.",
+      "excerpt는 두 가지입니다. ① 열람 화면에서 줄마다 표시한 것: 한 줄. ② 작성자가 쓸 때 칸 오른쪽 「다음 주에 이어서 챙겨주세요」를 고른 것: 그 칸 글 전체(여러 줄, 최대 4000자).",
+      "칸 글은 sections 글이 먼저, 그다음 texts 글이 빈 줄 하나를 사이에 두고 붙습니다. texts 글 앞에는 '제목: '이 붙습니다(아래 접두어). 그래서 접두어는 줄 맨 앞에만, 그 texts 글의 첫 줄에만 나옵니다.",
+      "접두어(정확히 이 글자, 콜론 뒤 띄어쓰기 한 칸): adults → '장년부 관련 소식이나 대화: ' · young_adults → '청년부 모임과 성도 소식, 대화: ' · school → '중고등부 소식: ' · newcomers → '새가족 관련 보고: '. direction·worship·obed_edom·welcome·training·facilities·served·others에는 접두어가 없습니다.",
       "같은 보고·칸·줄은 한 번만 표시됩니다."
     ],
     "result_p_open_only_true": [
+      {
+        "id": "00000000-0000-4000-8000-000000000305",
+        "report_id": "00000000-0000-4000-8000-000000000101",
+        "week": "2026-11-29",
+        "meeting_date": "2026-11-29",
+        "report_author": "박예시",
+        "section_key": "worship",
+        "section_label": "예배팀",
+        "excerpt": "찬양 인도자가 1월부터 바뀝니다.\n새 반주자와 토요일에 맞춰 보기로 했습니다.",
+        "checked_by": "00000000-0000-4000-8000-000000000002",
+        "checked_by_name": "박예시",
+        "checked_at": "2026-11-30T03:12:41.000+00:00",
+        "done_by": null,
+        "done_by_name": null,
+        "done_at": null,
+        "report_updated_at": "2026-11-30T09:05:11.204+00:00"
+      },
       {
         "id": "00000000-0000-4000-8000-000000000301",
         "report_id": "00000000-0000-4000-8000-000000000101",
@@ -234,6 +266,23 @@
       }
     ],
     "result_p_open_only_false": [
+      {
+        "id": "00000000-0000-4000-8000-000000000305",
+        "report_id": "00000000-0000-4000-8000-000000000101",
+        "week": "2026-11-29",
+        "meeting_date": "2026-11-29",
+        "report_author": "박예시",
+        "section_key": "worship",
+        "section_label": "예배팀",
+        "excerpt": "찬양 인도자가 1월부터 바뀝니다.\n새 반주자와 토요일에 맞춰 보기로 했습니다.",
+        "checked_by": "00000000-0000-4000-8000-000000000002",
+        "checked_by_name": "박예시",
+        "checked_at": "2026-11-30T03:12:41.000+00:00",
+        "done_by": null,
+        "done_by_name": null,
+        "done_at": null,
+        "report_updated_at": "2026-11-30T09:05:11.204+00:00"
+      },
       {
         "id": "00000000-0000-4000-8000-000000000301",
         "report_id": "00000000-0000-4000-8000-000000000101",
