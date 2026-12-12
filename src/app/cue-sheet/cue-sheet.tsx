@@ -6,7 +6,7 @@ import {useRouter} from "next/navigation";
 import {createClient} from "@/lib/supabase/client";
 import {COMM_SONG,cueSongKeys,keepPhrase,serviceNameEn,cueTime,cueTitle,isOn,type Conditions,type Cue,type PdRun} from "@/lib/pd-checklist";
 
-export type CueService={key:string;name:string;start:string;color:string;cue:Cue;roster:Record<string,string>;pd:string;conditions:Conditions;hasCommunion:boolean};
+export type CueService={key:string;name:string;start:string;color:string;cue:Cue;roster:Record<string,string>;pd:string;conditions:Conditions;hasCommunion:boolean;switches?:{id:string;label:string}[]};
 type Values=Record<string,Record<string,string>>;
 type Lang="ko"|"en";
 type Patch={pd?:string;roster?:Record<string,string>;conditions?:Conditions};
@@ -21,6 +21,8 @@ const printLang={
 
 // 'pd'는 회차의 PD 이름, 나머지는 roster 키. 영어 값은 '키_en'(비우면 한글 값을 쓴다).
 const valuesOf=(s:{roster:Record<string,string>;pd:string})=>({...s.roster,pd:s.pd});
+// 스위치 옆 예배 이름: '주일 3부' → '3부'
+const shortName=(n:string)=>n.replace(/^주일\s*/,"");
 
 export type DayName={ko:string;en:string};
 export function CueSheet({date,quick,dayName,next,services,readOnly=false,showPd=true}:{date:string;quick:{label:string;date:string}[];dayName:DayName;next:string;services:CueService[];readOnly?:boolean;showPd?:boolean}){
@@ -61,6 +63,13 @@ export function CueSheet({date,quick,dayName,next,services,readOnly=false,showPd
   setConds(c=>Object.fromEntries(Object.entries(c).map(([k,v])=>[k,services.find(s=>s.key===k)?.hasCommunion?{...v,communion:on}:v])));
   for(const s of services)if(s.hasCommunion)void send(s.key,{conditions:{communion:on}});
  };
+ // 헌아식처럼 큐시트 순서에 걸린 다른 조건: 스위치 하나에 예배(1부·2부…)를 골라 켠다(PD 체크리스트의 같은 스위치).
+ const switches=[...new Map(services.flatMap(s=>(s.switches??[]).map(w=>[w.id,w.label] as const))).entries()]
+  .map(([id,label])=>({id,label,on:services.filter(s=>s.switches?.some(w=>w.id===id))}));
+ const setSwitch=(service:string,id:string,on:boolean)=>{
+  setConds(c=>({...c,[service]:{...c[service],[id]:on}}));
+  void send(service,{conditions:{[id]:on}});
+ };
 
  // 다른 기기(PD 체크리스트 포함)에서 고친 값을 주기적으로 가져온다. 글을 쓰는 중이면 건너뛴다.
  useEffect(()=>{
@@ -91,6 +100,9 @@ export function CueSheet({date,quick,dayName,next,services,readOnly=false,showPd
     <label className="field">날짜 <input type="date" value={date} onChange={e=>e.target.value&&go(e.target.value)}/></label>
     {quick.filter(q=>q.date!==date).map(q=><button key={q.label} type="button" className="btn" onClick={()=>go(q.date)}>{q.label}</button>)}
     {services.some(s=>s.hasCommunion)?<div className="toggles"><label className="tg"><input type="checkbox" checked={communionOn} disabled={readOnly} onChange={e=>setCommunion(e.target.checked)}/><span className="sw"/>성찬주간 (1주차)</label></div>:null}
+    {switches.map(w=><div key={w.id} className="toggles cue-sw" role="group" aria-label={w.label+" 예배 고르기"}><span className="cue-sw-k">{w.label}</span>
+     {w.on.map(s=><label key={s.key} className="tg"><input type="checkbox" checked={!!conds[s.key]?.[w.id]} disabled={readOnly} onChange={e=>setSwitch(s.key,w.id,e.target.checked)}/><span className="sw"/>{shortName(s.name)}</label>)}
+    </div>)}
     <div className="seg" role="group" aria-label="작성 언어">
      <button type="button" aria-pressed={lang==="ko"} onClick={()=>setLang("ko")}>한글</button>
      <button type="button" aria-pressed={lang==="en"} onClick={()=>setLang("en")}>English</button>

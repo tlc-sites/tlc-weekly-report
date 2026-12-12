@@ -46,7 +46,9 @@ async function Content({searchParams}:PageProps<"/cue-sheet">){
  const {data:runs}=await supabase.from("pd_runs").select("service_key,run_date,template_version,pd_name,conditions,checks,roster,report,updated_at").eq("run_date",date);
  const byService=new Map(((runs??[]) as PdRun[]).map(r=>[r.service_key,r]));
  const services:CueService[]=all.filter(a=>occursOn(date,a.sched)).map(({key,t,sched})=>{const run=byService.get(key);return {key,name:t.name,start:t.start,color:serviceColor({id:key,color:t.color}),cue:{...t.cue!,label:cueLabelFor(key,t.cue!.label,t.name,sched)},roster:run?.roster??{},pd:run?.pd_name??"",
-  conditions:{...defaultConditions(t,date),...run?.conditions},hasCommunion:t.conditions.some(c=>c.id==="communion")};})
+  conditions:{...defaultConditions(t,date),...run?.conditions},hasCommunion:t.conditions.some(c=>c.id==="communion"),
+  // 큐시트 순서에 걸린 조건(헌아식 등, 성찬 제외)은 예배마다 따로 켜고 끈다.
+  switches:t.conditions.filter(c=>c.id!=="communion"&&t.cue!.rows.some(r=>r.condition===c.id)).map(c=>({id:c.id,label:c.label}))};})
   .sort((a,b)=>a.start.localeCompare(b.start));
  if(error||!all.length)return <><PageTitle>예배 큐시트</PageTitle><Card><p>큐시트를 불러오지 못했습니다.</p><p className="mt-1 text-sm text-muted">{error?"연결 오류입니다. 잠시 뒤 다시 열어 주세요.":"큐시트 양식이 있는 예배가 없습니다. 관리자에게 알려 주세요."}</p></Card></>;
  return <><span className="page-wide" hidden/><CueSheet key={date} date={date} quick={quick} dayName={cueDayName(weekdayOf(date))} next={nextHeld(addDays(date,1))} services={services} readOnly={!canWrite} showPd={showPd}/></>;

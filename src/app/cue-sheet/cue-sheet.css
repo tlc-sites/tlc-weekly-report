@@ -61,3 +61,6 @@
 /* 고른 날짜에 예배가 없을 때 */
 .pdc.cue .cue-empty { max-width: 1100px; margin: 24px auto; padding: 24px; text-align: center; color: var(--muted); font-size: 14px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .pdc.cue .cue-empty p { margin: 0; }
+/* 헌아식 등 예배별 스위치: 이름 + 예배마다 작은 스위치 */
+.cue .cue-sw { align-items: center; }
+.cue .cue-sw-k { font-size: 13px; font-weight: 600; color: var(--ink); margin-right: 2px; }
