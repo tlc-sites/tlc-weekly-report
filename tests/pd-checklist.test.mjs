@@ -297,7 +297,8 @@ test('새 양식(명단·큐시트 확인·집중 구간): 변환·진행 숫자
  assert.deepEqual(ros.lines.map(l=>[l.label,l.cols.map(c=>c.label+':'+c.field).join()]),[
   ['말씀·위원','설교:r2,헌금 메시지:r3,말씀 합독:r4,헌금위원:r7,안내위원:r8'],
   ['예배팀','인도:r1,악기:r18,싱어:r9'],
-  ['음향팀','PA:r10,녹음·모니터링:r19,중계 믹스:r20'],
+ // (2026-12-12: 녹음·모니터링 r19는 빼고 중계 믹스는 '중계믹싱'으로)
+  ['음향팀','PA:r10,중계믹싱:r20'],
   ['기술팀','영상:r11,자막:r13,조명:r14,사진:r12,부산 교역자:r15,부산 음향:r21']]);
  // T-45 맨 위 큐시트 확인
  const t45=t.page1.rows.flat().find(b=>b.label==='T-45');assert.equal(t45.items[0].type,'cueCheck');
@@ -382,7 +383,7 @@ test('수요·금요(큐시트 없음): 명단 칸을 모두 두고 체크리스
   const {template:t,notes}=toFocusLayout(src);
   assert.ok(parseTemplate(t).ok,src.id+JSON.stringify(parseTemplate(t).errors));
   const m=lineMap(t);
-  assert.equal(m['예배팀'],'r1,r18,r9',src.id);assert.equal(m['음향팀'],'r10,r19,r20',src.id);assert.equal(m['기술팀'],'r11,r13,r14,r12,r15,r21',src.id);
+  assert.equal(m['예배팀'],'r1,r18,r9',src.id);assert.equal(m['음향팀'],'r10,r20',src.id);assert.equal(m['기술팀'],'r11,r13,r14,r12,r15,r21',src.id);
   assert.ok(!t.page1.rows.flat().some(b=>b.items.some(i=>i.type==='cueCheck')),src.id);
   assert.equal(t.page1.rows.flat().find(b=>b.items.some(i=>i.type==='roster')).aside,'이름을 눌러서 바로 적습니다');
   // 명단 칸은 모두 담당자 칸(page2.roster)에 있어 2쪽 담당자 칸엔 다시 나오지 않는다

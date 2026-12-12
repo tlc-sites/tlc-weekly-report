@@ -7,8 +7,8 @@ const clone=<X,>(x:X):X=>JSON.parse(JSON.stringify(x));
 
 /** 명단에 둘 칸: [줄 이름, [칸 이름, roster 키, 너비, 2열]...]. 말씀·위원 줄은 지금 섬기는 사람 표의 칸(예배 인도 제외)을 그대로 쓴다. */
 const WORSHIP:[string,string,number,boolean][]=[["인도","r1",.7,false],["악기","r18",2,true],["싱어","r9",1.5,true]];
-// 음향팀은 PA·녹음/모니터링·중계 믹스로 나눠 한 줄(2026-11-25 요청). 큐시트에 녹음·중계 칸이 없는 예배(금요 등)는 기술팀 줄에 '음향' 한 칸.
-const SOUND:[string,string,number,boolean][]=[["PA","r10",1.4,false],["녹음·모니터링","r19",1,false],["중계 믹스","r20",1,false]];
+// 음향팀은 PA·중계믹싱으로 나눠 한 줄(2026-11-25 요청, 2026-12-12 녹음·모니터링 r19는 뺌). 큐시트에 중계 칸이 없는 예배(금요 등)는 기술팀 줄에 '음향' 한 칸.
+const SOUND:[string,string,number,boolean][]=[["PA","r10",1.4,false],["중계믹싱","r20",1,false]];
 const TECH:[string,string,number,boolean][]=[["영상","r11",1,false],["자막","r13",1,false],["조명","r14",1,false],["사진","r12",1,false],["부산 교역자","r15",1,false],["부산 음향","r21",1,false]];
 
 const hasText=(it:Item,re:RegExp)=>it.type==="check"&&re.test(it.text);
